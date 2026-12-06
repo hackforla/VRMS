@@ -1,0 +1,224 @@
+# Template: build a project's Docker image, push it to the Incubator's Azure container
+# registry, and restart its Web App.
+#
+# Copy this file into your project's repository as .github/workflows/deploy-to-azure.yml and
+# fill in every line marked YOU MUST FILL THIS OUT. Everything else is derived from those.
+#
+# Before it will work, the Incubator's Terraform must already declare, for your project:
+#   - a resource group named <PROJECT>                                (modules/azure-project)
+#   - a CI identity named <PROJECT>-ci, whose repository_name is this
+#     GitHub repository                                               (modules/cicd_integration,
+#                                                                      with azure_enabled)
+#   - for each environment, a Web App named
+#     hfla-<PROJECT>-<APPLICATION_TYPE>-<environment>, with the CI
+#     identity's principal ID in azure_ci_principal_ids               (modules/container,
+#                                                                      with azure_enabled)
+# Ask the DevOps team for the CI identity's client ID, for AZURE_CLIENT_ID below.
+#
+# The image is pushed to <PROJECT>/<APPLICATION_TYPE> under two tags: the environment, which
+# the Web App runs, and the 7-character commit SHA, which records what was deployed. If your
+# Web App sets azure_image_tag to something other than the environment, change the IMAGE_TAG
+# line in "Derive resource names" to match.
+#
+# The Web App is then restarted, which makes it pull whatever the environment tag now points
+# at, and the run waits until the app's main container is running the image just built and
+# answers its health check. While the new container starts, the old one keeps serving. But if
+# the new container never starts, the app is down until a working image is deployed: re-run
+# this workflow on the last commit that worked.
+#
+# Running it: Actions tab -> "deploy to azure" -> "Run workflow", then pick the branch to build
+# from and the environment to deploy to. Any branch can be deployed to any listed environment.
+#
+# The first push, before the Web App exists: tick "Push only". The image is built and pushed,
+# and the restart and health check are skipped. The Incubator's Terraform needs the image in
+# the registry before it creates the Web App, and an app whose image won't pull keeps failing
+# and is soon blocked. A run without "Push only" fails at the restart if the app doesn't exist.
+#
+# Deploying a branch automatically on every push:
+#   Make a second copy of this file per branch you want tied to an environment, e.g.
+#   .github/workflows/deploy-to-azure-stage.yml for a `stage` branch, and in that copy:
+#     1. Change `name:` so the two workflows can be told apart, e.g. `deploy to azure (stage)`.
+#     2. Replace the whole `on:` block with:
+#          on:
+#            push:
+#              branches:
+#                - stage
+#     3. Replace the ENVIRONMENT line under `env:` with the environment itself, e.g.
+#          ENVIRONMENT: stage
+#     4. Replace the `group:` line under `concurrency:` with the environment's queue, e.g.
+#          group: deploy-to-azure-stage
+#        so a push deploy and a manual deploy to the same environment wait for each other, even
+#        when the branch isn't named after the environment.
+#   Keep the manual copy as well; it is still how you deploy any other branch on demand.
+
+name: deploy to azure (backend)
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to deploy to
+        required: true
+        type: choice
+        # YOU MUST FILL THIS OUT: one entry per environment your project has in the
+        # Incubator, e.g. dev, stage, qa, prod.
+        options:
+          - dev
+          - prod
+      push_only:
+        description: Push only (build and push the image without restarting the Web App, e.g. before the Web App exists)
+        required: false
+        type: boolean
+        default: false
+
+env:
+  # --- Project settings ------------------------------------------------------------------
+  # YOU MUST FILL THIS OUT: the HfLA project name, exactly as the Incubator's Terraform
+  # spells it in project_name, e.g. people-depot.
+  PROJECT: vrms
+  # YOU MUST FILL THIS OUT: the kind of application this image runs: backend, frontend or
+  # fullstack.
+  APPLICATION_TYPE: backend
+  # YOU MUST FILL THIS OUT: the client ID of your project's CI identity, <PROJECT>-ci. The
+  # DevOps team can give it to you. It is not a secret.
+  AZURE_CLIENT_ID: cfc93dd7-823c-4e31-849c-bf0e79d0b162
+  # Path to the Dockerfile and the build context, relative to the repository root. Change
+  # these if yours differ. Other `docker build` options go in the "Build and push the
+  # image" step below.
+  DOCKERFILE: backend/Dockerfile.prod
+  BUILD_CONTEXT: .
+  # How long to wait, in seconds, for the new container to start and pass its health check
+  # before failing the run. A normal start takes about a minute, but after a deploy whose
+  # container wouldn't start, Azure has taken 8 minutes to start the next one.
+  HEALTH_TIMEOUT: 900
+
+  # Set by the "Run workflow" form. In a copy tied to a branch, replace this line with the
+  # environment itself (see the instructions at the top).
+  ENVIRONMENT: ${{ inputs.environment }}
+
+  # --- Incubator platform: the same for every project, leave these alone -----------------
+  AZURE_TENANT_ID: 8d4de52f-0fe7-43d5-a950-f268f4a09ead
+  AZURE_SUBSCRIPTION_ID: 12253474-af37-486c-bf98-182c9b3bdeb2
+  REGISTRY: hflaincubator.azurecr.io
+
+# Queue deploys to the same environment rather than letting two race each other. `env` is
+# not available here, so a run started from the form keys on the environment picked. A copy
+# tied to a branch replaces this line with the environment's queue (step 4 at the top), so a
+# push deploy and a manual deploy to the same environment share it.
+concurrency:
+  group: deploy-to-azure-backend-${{ github.event.inputs.environment || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write  # to request the OIDC token that logs in as the CI identity
+      contents: read   # to check out the code
+    steps:
+      - name: Check the template has been filled out
+        run: |
+          for value in "$PROJECT" "$APPLICATION_TYPE" "$AZURE_CLIENT_ID" "$ENVIRONMENT"; do
+            if [ -z "$value" ] || [ "$value" = "YOU MUST FILL THIS OUT" ]; then
+              echo "::error::deploy-to-azure.yml still has a setting marked YOU MUST FILL THIS OUT."
+              exit 1
+            fi
+          done
+
+      - uses: actions/checkout@v5
+
+      - name: Derive resource names
+        run: |
+          echo "IMAGE_REPOSITORY=${REGISTRY}/${PROJECT}/${APPLICATION_TYPE}" >> "$GITHUB_ENV"
+          echo "IMAGE_TAG=${ENVIRONMENT}" >> "$GITHUB_ENV"
+          echo "COMMIT_TAG=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          echo "RESOURCE_GROUP=${PROJECT}" >> "$GITHUB_ENV"
+          echo "WEB_APP=hfla-${PROJECT}-${APPLICATION_TYPE}-${ENVIRONMENT}" >> "$GITHUB_ENV"
+
+      - name: Log in to Azure
+        uses: azure/login@v3
+        with:
+          client-id: ${{ env.AZURE_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+
+      # If your build needs extra options, add them to the `docker build` line below,
+      # before the final "$BUILD_CONTEXT". For example, to pass the environment into the
+      # Dockerfile as a build argument (read it there with `ARG ENVIRONMENT`):
+      #   docker build -f "$DOCKERFILE" -t ... --build-arg ENVIRONMENT="$ENVIRONMENT" "$BUILD_CONTEXT"
+      # Pass secrets with --secret rather than --build-arg, which leaves values in the image.
+      # Keep --provenance=false: without it the push is an index wrapping the image, and its
+      # digest isn't the one the Web App reports, so the wait step below never matches.
+      - name: Build and push the image
+        run: |
+          docker build -f "$DOCKERFILE" --provenance=false \
+            --build-arg BUILD_SHA="$GITHUB_SHA" \
+            -t "$IMAGE_REPOSITORY:$IMAGE_TAG" \
+            -t "$IMAGE_REPOSITORY:$COMMIT_TAG" \
+            "$BUILD_CONTEXT"
+          az acr login --name "${REGISTRY%%.*}"
+          docker push "$IMAGE_REPOSITORY:$IMAGE_TAG"
+          docker push "$IMAGE_REPOSITORY:$COMMIT_TAG"
+          # The pushed image's digest, which the Web App reports for the image it is running.
+          echo "IMAGE_DIGEST=$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE_REPOSITORY:$IMAGE_TAG" | cut -d@ -f2)" >> "$GITHUB_ENV"
+
+      # Skipped when "Push only" is ticked. github.event.inputs rather than inputs, so a copy tied
+      # to a branch (which has no inputs) still passes actionlint; there the value is empty and
+      # these steps always run.
+      - name: Restart the Web App
+        if: github.event.inputs.push_only != 'true'
+        run: |
+          az webapp restart --resource-group "$RESOURCE_GROUP" --name "$WEB_APP"
+
+      # The old container keeps serving while the new one starts, so a health check alone
+      # can pass against the old one. This waits for the main container to be running the
+      # image just built, then for the health check, then checks the new container is still
+      # the one running.
+      - name: Wait for the new container to start and pass its health check
+        if: github.event.inputs.push_only != 'true'
+        run: |
+          deadline=$((SECONDS + HEALTH_TIMEOUT))
+          # Prints "<image digest> <status>". Fields Azure leaves empty, such as the digest of a
+          # container that has exited, print as "none". Never fails, so the step's `bash -e`
+          # doesn't end the wait on a passing error.
+          main_status() {
+            az webapp sitecontainers status --resource-group "$RESOURCE_GROUP" --name "$WEB_APP" \
+              --container-name main --query "join(' ', [ImageDigest || 'none', Status || 'none'])" \
+              --output tsv 2>/dev/null || echo "unavailable"
+          }
+          echo "Waiting for the main container to run $IMAGE_DIGEST"
+          last=""
+          until [ "$(main_status)" = "$IMAGE_DIGEST Running" ]; do
+            now=$(main_status)
+            if [ "$now" != "$last" ]; then echo "Main container: $now"; last=$now; fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::The new container was not running within $HEALTH_TIMEOUT seconds. Last status: $(main_status)"
+              exit 1
+            fi
+            sleep 10
+          done
+
+          host=$(az webapp show --resource-group "$RESOURCE_GROUP" --name "$WEB_APP" \
+            --query defaultHostName --output tsv)
+          path=$(az webapp config show --resource-group "$RESOURCE_GROUP" --name "$WEB_APP" \
+            --query healthCheckPath --output tsv)
+          url="https://${host}${path:-/}"
+          echo "Polling $url"
+          until [ "$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 30 "$url")" = "200" ]; do
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::$url did not return 200 within $HEALTH_TIMEOUT seconds."
+              exit 1
+            fi
+            sleep 10
+          done
+
+          if [ "$(main_status)" != "$IMAGE_DIGEST Running" ]; then
+            echo "::error::The new container stopped after starting. Status: $(main_status)"
+            exit 1
+          fi
+          echo "The new container is running and $url returned 200"
+
+      - name: Report a push-only run
+        if: github.event.inputs.push_only == 'true'
+        run: |
+          echo "Pushed $IMAGE_REPOSITORY:$IMAGE_TAG and :$COMMIT_TAG ($IMAGE_DIGEST). The Web App was not restarted."
