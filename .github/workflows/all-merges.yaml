@@ -1,8 +1,8 @@
 name: Build VMRS App
 on:
-  pull_request:
-    # Default types never include a merge; a merged PR arrives as `closed`.
-    types: [closed]
+  # push, not pull_request: fork PRs get no secrets, so a merged fork PR would
+  # fail at Docker Hub login.
+  push:
     branches: [development]
     paths-ignore:
       - "*.md"
@@ -10,7 +10,6 @@ on:
 jobs:
   push-docker-container:
     runs-on: ubuntu-latest
-    if: github.event.pull_request.merged == true
     steps:
       - uses: actions/checkout@v4
       - name: Set up QEMU
