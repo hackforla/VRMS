@@ -1,6 +1,8 @@
 name: Build VMRS App
 on:
   pull_request:
+    # Default types never include a merge; a merged PR arrives as `closed`.
+    types: [closed]
     branches: [development]
     paths-ignore:
       - "*.md"
