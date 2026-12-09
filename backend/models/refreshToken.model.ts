@@ -1,9 +1,9 @@
 import mongoose from 'mongoose';
-import { CONFIG_AUTH } from '../config/index.js';
+import { CONFIG_AUTH } from '../config/index.ts';
 
 mongoose.Promise = global.Promise;
 
-const refreshTokenSchema = mongoose.Schema({
+const refreshTokenSchema = new mongoose.Schema({
   userId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
@@ -26,22 +26,31 @@ const refreshTokenSchema = mongoose.Schema({
     ipAddress: String,
     deviceType: String,
   },
-});
-
-refreshTokenSchema.methods.serialize = function () {
+}, {
+  methods: {
+    serialize() {
   return {
     id: this._id,
     createdAt: this.createdAt,
     expiresAt: this.expiresAt,
     deviceInfo: {
+      // @ts-expect-error ipAddress lives under deviceInfo, so this is always undefined; kept to leave the API payload unchanged
       ipAddress: this.ipAddress,
+      // @ts-expect-error deviceType lives under deviceInfo, so this is always undefined; kept to leave the API payload unchanged
       deviceType: this.deviceType,
     },
   };
-};
+    },
+  },
+});
 
+
+// @ts-expect-error the option is misspelled (expireAfterSeconds) and the field is expires_at, so no TTL index is created; kept to leave the index unchanged
 refreshTokenSchema.index({ expires_at: 1 }, { expiresAfterSeconds: 0 });
 
 const RefreshToken = mongoose.model('RefreshToken', refreshTokenSchema);
 
+type RefreshTokenDocument = InstanceType<typeof RefreshToken>;
+
 export { RefreshToken };
+export type { RefreshTokenDocument };

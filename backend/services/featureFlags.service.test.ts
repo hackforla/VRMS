@@ -4,14 +4,12 @@ const mockGetAllFlags = vi.hoisted(() => vi.fn());
 
 vi.mock('posthog-node', () => {
   class MockPostHog {
-    constructor() {
-      this.getAllFlags = mockGetAllFlags;
-    }
+    getAllFlags = mockGetAllFlags;
   }
   return { PostHog: MockPostHog };
 });
 
-import { getAllFlags } from './featureFlags.service.js';
+import { getAllFlags } from './featureFlags.service.ts';
 
 describe('featureFlags.service', () => {
   beforeEach(() => {

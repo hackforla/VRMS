@@ -15,7 +15,7 @@ Project Schema:
 Idea for the future: programmingLanguages, numberGithubContributions (pull these from github?)
 */
 
-const projectSchema = mongoose.Schema({
+const projectSchema = new mongoose.Schema({
   name: { type: String, trim: true },
   description: { type: String, trim: true },
   githubIdentifier: { type: String, trim: true },
@@ -35,9 +35,9 @@ const projectSchema = mongoose.Schema({
   partners: [{ type: String }], // any third-party partners on the project, e.g. City of LA
   managedByUsers: [{ type: String }], // Which users may manage this project.
   onboardOffboardVisible: { type: Boolean, default: true }, // Whether onboarding/offboarding forms are visible on the project page
-});
-
-projectSchema.methods.serialize = function () {
+}, {
+  methods: {
+    serialize() {
   return {
     id: this._id,
     name: this.name,
@@ -61,8 +61,14 @@ projectSchema.methods.serialize = function () {
     managedByUsers: this.managedByUsers,
     onboardOffboardVisible: this.onboardOffboardVisible,
   };
-};
+    },
+  },
+});
+
 
 const Project = mongoose.model('Project', projectSchema);
 
+type ProjectDocument = InstanceType<typeof Project>;
+
 export { Project };
+export type { ProjectDocument };
