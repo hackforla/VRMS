@@ -99,6 +99,12 @@ describe('User Model - Serialization', () => {
 });
 
 describe('User Model - Validation', () => {
+  // Mongoose builds the unique email index asynchronously; without this the
+  // duplicate insert can land before the index exists and succeed.
+  beforeAll(async () => {
+    await User.init();
+  });
+
   test('should fail if email is not unique', async () => {
     const email = 'unique.validation@example.com';
     await User.create({

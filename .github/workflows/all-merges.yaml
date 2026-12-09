@@ -1,6 +1,8 @@
 name: Build VMRS App
 on:
-  pull_request:
+  # push, not pull_request: fork PRs get no secrets, so a merged fork PR would
+  # fail at Docker Hub login.
+  push:
     branches: [development]
     paths-ignore:
       - "*.md"
@@ -8,7 +10,9 @@ on:
 jobs:
   push-docker-container:
     runs-on: ubuntu-latest
-    if: github.event.pull_request.merged == true
+    # Forks hold no Docker Hub secrets; skip so syncing a fork's development
+    # branch does not leave a failed run.
+    if: github.event.repository.fork == false
     steps:
       - uses: actions/checkout@v4
       - name: Set up QEMU
