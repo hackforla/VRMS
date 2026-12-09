@@ -70,5 +70,9 @@
   },
   "directories": {
     "test": "test"
+  },
+  "resolutions": {
+    "@types/express": "^4",
+    "@types/serve-static": "^1"
   }
 }

@@ -21,11 +21,8 @@ const timeTrackerSchema = new mongoose.Schema({
   return {
     id: this._id,
     user: {
-      // @ts-expect-error user is an ObjectId reference with no userId, so this is always undefined; kept to leave the API payload unchanged
-      userId: this.user.userId,
+      userId: this.user,
     },
-    // @ts-expect-error the schema has no selectedAnswer, so it is always undefined; kept to leave the API payload unchanged
-    selectedAnswer: this.selectedAnswer,
     startDate: this.startDate,
     endDate: this.endDate,
   };

@@ -34,10 +34,8 @@ const refreshTokenSchema = new mongoose.Schema({
     createdAt: this.createdAt,
     expiresAt: this.expiresAt,
     deviceInfo: {
-      // @ts-expect-error ipAddress lives under deviceInfo, so this is always undefined; kept to leave the API payload unchanged
-      ipAddress: this.ipAddress,
-      // @ts-expect-error deviceType lives under deviceInfo, so this is always undefined; kept to leave the API payload unchanged
-      deviceType: this.deviceType,
+      ipAddress: this.deviceInfo?.ipAddress,
+      deviceType: this.deviceInfo?.deviceType,
     },
   };
     },

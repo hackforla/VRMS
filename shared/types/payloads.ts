@@ -16,8 +16,7 @@ export interface EventPayload {
   location?: { city?: string; state?: string; country?: string };
   hacknight?: string;
   eventType?: string;
-  // Never populated today: serialize() reads a field the schema does not define.
-  description?: undefined;
+  description?: string;
   project?: string;
   date?: string;
   startTime?: string;
@@ -71,8 +70,6 @@ export interface QuestionPayload {
   id: string;
   questionText?: string;
   htmlName?: string;
-  // Never populated today: serialize() reads a field the schema does not define.
-  inputType?: undefined;
   answers?: {
     answerOneText?: string;
     answerTwoText?: string;
@@ -88,8 +85,7 @@ export interface RecurringEventPayload {
   hacknight?: (string | undefined)[];
   brigade?: string;
   eventType?: string;
-  // Never populated today: serialize() reads a field the schema does not define.
-  description?: undefined;
+  description?: string;
   project?: string;
   date?: string;
   startTime?: string;
@@ -105,15 +101,12 @@ export interface RefreshTokenPayload {
   id: string;
   createdAt?: string;
   expiresAt?: string;
-  // Both fields read top-level properties the schema does not define, so they are always undefined.
-  deviceInfo?: { ipAddress?: undefined; deviceType?: undefined };
+  deviceInfo?: { ipAddress?: string; deviceType?: string };
 }
 
 export interface TimeTrackerPayload {
   id: string;
-  user?: { userId?: undefined };
-  // Never populated today: serialize() reads a field the schema does not define.
-  selectedAnswer?: undefined;
+  user?: { userId?: string };
   startDate?: string;
   endDate?: string;
 }

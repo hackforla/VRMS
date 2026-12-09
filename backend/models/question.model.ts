@@ -18,8 +18,6 @@ const questionSchema = new mongoose.Schema({
         id: this._id,
         questionText: this.questionText,
         htmlName: this.htmlName,
-        // @ts-expect-error the schema has no inputType, so it is always undefined; kept to leave the API payload unchanged
-        inputType: this.inputType,
         answers: {
             answerOneText: this.answers?.answerOneText,
             answerTwoText: this.answers?.answerTwoText,

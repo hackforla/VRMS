@@ -42,8 +42,7 @@ const recurringEventSchema = new mongoose.Schema({
         hacknight: [this.hacknight],
         brigade: this.brigade,
         eventType: this.eventType,
-        // @ts-expect-error the schema has no eventDescription, so description is always undefined; kept to leave the API payload unchanged
-        description: this.eventDescription,
+        description: this.description,
         project: this.project,
         date: this.date,
         startTime: this.startTime,
