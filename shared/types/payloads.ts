@@ -107,33 +107,6 @@ export interface RecurringEventPayload {
   owner?: { ownerId?: string };
 }
 
-export interface RefreshTokenPayload {
-  _id: string;
-  __v?: number;
-  userId?: string;
-  hash: string;
-  createdAt: string;
-  expiresAt: string;
-  deviceInfo?: { ipAddress?: string; deviceType?: string };
-}
-
-export interface RolePayload {
-  _id: string;
-  __v?: number;
-  name?: string;
-}
-
-export interface TimeTrackerPayload {
-  _id: string;
-  __v?: number;
-  user?: string;
-  project?: string;
-  category?: string;
-  notes?: string;
-  startDate?: string;
-  endDate?: string;
-}
-
 export interface UserPayload {
   _id: string;
   __v?: number;
