@@ -1,9 +1,12 @@
-// JSON shapes returned by the backend models' serialize() methods, as the
-// client receives them: ObjectIds and Dates arrive as strings. Fields are
-// optional because the Mongoose schemas do not mark them required.
+// JSON shapes of the documents the backend endpoints send. Routes and
+// controllers respond with the Mongoose document itself, not serialize(), so
+// each shape has _id, __v and every schema field, with ObjectIds and Dates as
+// strings. Fields are optional because the schemas do not mark them required
+// and documents created before a field was added lack it.
 
 export interface CheckInPayload {
-  id: string;
+  _id: string;
+  __v?: number;
   userId?: string;
   eventId?: string;
   checkedIn?: boolean;
@@ -11,7 +14,8 @@ export interface CheckInPayload {
 }
 
 export interface EventPayload {
-  id: string;
+  _id: string;
+  __v?: number;
   name?: string;
   location?: { city?: string; state?: string; country?: string };
   hacknight?: string;
@@ -23,6 +27,7 @@ export interface EventPayload {
   endTime?: string;
   hours?: number;
   createdDate?: string;
+  updatedDate?: string;
   checkInReady?: boolean;
   videoConferenceLink?: string;
   owner?: { ownerId?: number };
@@ -30,7 +35,8 @@ export interface EventPayload {
 }
 
 export interface ProjectPayload {
-  id: string;
+  _id: string;
+  __v?: number;
   name?: string;
   description?: string;
   githubIdentifier?: string;
@@ -52,7 +58,8 @@ export interface ProjectPayload {
 }
 
 export interface ProjectTeamMemberPayload {
-  id: string;
+  _id: string;
+  __v?: number;
   userId?: string;
   projectId?: string;
   teamMemberStatus?: string;
@@ -67,7 +74,8 @@ export interface ProjectTeamMemberPayload {
 }
 
 export interface QuestionPayload {
-  id: string;
+  _id: string;
+  __v?: number;
   questionText?: string;
   htmlName?: string;
   answers?: {
@@ -79,10 +87,11 @@ export interface QuestionPayload {
 }
 
 export interface RecurringEventPayload {
-  id: string;
+  _id: string;
+  __v?: number;
   name?: string;
   location?: { city?: string; state?: string; country?: string };
-  hacknight?: (string | undefined)[];
+  hacknight?: string;
   brigade?: string;
   eventType?: string;
   description?: string;
@@ -92,30 +101,46 @@ export interface RecurringEventPayload {
   endTime?: string;
   hours?: number;
   createdDate?: string;
+  updatedDate?: string;
   checkInReady?: boolean;
   videoConferenceLink?: string;
   owner?: { ownerId?: string };
 }
 
 export interface RefreshTokenPayload {
-  id: string;
-  createdAt?: string;
-  expiresAt?: string;
+  _id: string;
+  __v?: number;
+  userId?: string;
+  hash: string;
+  createdAt: string;
+  expiresAt: string;
   deviceInfo?: { ipAddress?: string; deviceType?: string };
 }
 
+export interface RolePayload {
+  _id: string;
+  __v?: number;
+  name?: string;
+}
+
 export interface TimeTrackerPayload {
-  id: string;
-  user?: { userId?: string };
+  _id: string;
+  __v?: number;
+  user?: string;
+  project?: string;
+  category?: string;
+  notes?: string;
   startDate?: string;
   endDate?: string;
 }
 
 export interface UserPayload {
-  id: string;
+  _id: string;
+  __v?: number;
   name?: { firstName?: string; lastName?: string };
   email?: string;
   accessLevel?: string;
+  role?: string;
   createdDate?: string;
   currentRole?: string;
   desiredRole?: string;
@@ -126,6 +151,7 @@ export interface UserPayload {
   firstAttended?: string;
   attendanceReason?: string;
   projects?: string[];
+  githubHandle?: string;
   phone?: string;
   textingOk?: boolean;
   slackName?: string;
