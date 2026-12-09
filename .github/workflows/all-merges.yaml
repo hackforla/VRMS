@@ -10,6 +10,9 @@ on:
 jobs:
   push-docker-container:
     runs-on: ubuntu-latest
+    # Forks hold no Docker Hub secrets; skip so syncing a fork's development
+    # branch does not leave a failed run.
+    if: github.event.repository.fork == false
     steps:
       - uses: actions/checkout@v4
       - name: Set up QEMU
