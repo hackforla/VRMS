@@ -22,6 +22,7 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: {
         '@shared': sharedDir,
+        '@': resolvePath(__dirname, 'src'),
       },
     },
     server: {
@@ -45,6 +46,7 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       environment: 'jsdom',
+      setupFiles: ['./src/test/setup.ts'],
     },
   };
 });

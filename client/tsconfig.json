@@ -15,6 +15,7 @@
     "skipLibCheck": true,
     "types": ["vite/client"],
     "paths": {
+      "@/*": ["./src/*"],
       "@shared/*": ["../shared/*"]
     }
   },
