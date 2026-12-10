@@ -9,7 +9,7 @@ import {
   isSuperAdmin as checkIsSuperAdmin,
 } from '@shared/authorizationUtils';
 import type { Role } from '@shared/roles';
-import type { AuthSessionPayload, UserPayload } from '@shared/types';
+import type { AuthSessionPayload } from '@shared/types';
 import { createContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useHistory } from 'react-router-dom';
