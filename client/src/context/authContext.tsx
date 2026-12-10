@@ -10,7 +10,6 @@ import {
 } from '@shared/authorizationUtils';
 import type { Role } from '@shared/roles';
 import type { AuthSessionPayload, UserPayload } from '@shared/types';
-import posthog from 'posthog-js';
 import { createContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useHistory } from 'react-router-dom';
@@ -167,35 +166,4 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       {children}
     </AuthContext.Provider>
   );
-};
-
-const fetchAuth = async () => {
-  const request = {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-customrequired-header': headerToSend,
-    },
-  };
-
-  try {
-    const response = await fetch('/api/auth/me', request);
-    if (response.status !== 200) return { user: null, isAdmin: false, isError: true };
-
-    const user: UserPayload = await response.json();
-
-    posthog.identify(user._id, {
-      email: user.email,
-      name: `${user.name?.firstName} ${user.name?.lastName}`,
-    });
-
-    return {
-      user,
-      isAdmin: user.accessLevel === 'admin' || user.accessLevel === 'superadmin',
-      isError: false,
-    };
-  } catch (error) {
-    // this should never be hit...
-    console.error('fetchAuth - error', error);
-  }
 };
