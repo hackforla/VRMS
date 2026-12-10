@@ -21,7 +21,10 @@ export interface EventPayload {
   hacknight?: string;
   eventType?: string;
   description?: string;
-  project?: string;
+  // GET /api/events, /api/events/:id and /api/events/nexteventbyproject/:id
+  // populate project: the project document, or null when the event points at
+  // a project that no longer exists. POST, PATCH and DELETE send the id string.
+  project?: ProjectPayload | null;
   date?: string;
   startTime?: string;
   endTime?: string;
@@ -95,7 +98,11 @@ export interface RecurringEventPayload {
   brigade?: string;
   eventType?: string;
   description?: string;
-  project?: string;
+  // GET /api/recurringevents and /api/recurringevents/internal populate
+  // project: the project document, or null when the recurring event points at
+  // a project that no longer exists. GET /api/recurringevents/:id, POST, PATCH
+  // and DELETE send the id string.
+  project?: ProjectPayload | null;
   date?: string;
   startTime?: string;
   endTime?: string;
