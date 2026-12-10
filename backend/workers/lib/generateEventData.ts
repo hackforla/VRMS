@@ -10,7 +10,7 @@ export interface RecurringEventObj {
   name?: string;
   hacknight?: string;
   eventType?: string;
-  eventDescription?: string;
+  description?: string;
   project?: unknown;
   date?: string | Date;
   endTime?: string | Date;
@@ -87,7 +87,7 @@ function generateEventData(
     name: eventObj.name && eventObj.name,
     hacknight: eventObj.hacknight && eventObj.hacknight,
     eventType: eventObj.eventType && eventObj.eventType,
-    description: eventObj.eventDescription && eventObj.eventDescription,
+    description: eventObj.description && eventObj.description,
     project: eventObj.project && eventObj.project,
     date: eventObj.date && newEventDate,
     startTime: eventObj.startTime && newEventDate,
@@ -96,7 +96,7 @@ function generateEventData(
   };
 
   if (Object.hasOwn(eventObj, 'location')) {
-    const location = eventObj.location as NonNullable<RecurringEventObj['location']>;
+    const location = eventObj.location ?? {};
     eventToCreate.location = {
       city: location.city ? location.city : 'REMOTE',
       state: location.state ? location.state : 'REMOTE',

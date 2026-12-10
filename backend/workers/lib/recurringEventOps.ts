@@ -29,7 +29,7 @@ export interface RecurringEvent {
   hacknight?: string;
   eventType?: string;
   /** Human-readable description */
-  eventDescription?: string;
+  description?: string;
   project?: unknown;
   /** Start time (may differ from date) */
   startTime?: string | Date;
@@ -101,8 +101,7 @@ export async function buildNewEvent(
     name: filteredEvent.name && filteredEvent.name,
     hacknight: filteredEvent.hacknight && filteredEvent.hacknight,
     eventType: filteredEvent.eventType && filteredEvent.eventType,
-    description:
-      filteredEvent.eventDescription && filteredEvent.eventDescription,
+    description: filteredEvent.description && filteredEvent.description,
     project: filteredEvent.project && filteredEvent.project,
     date: filteredEvent.date && newEventDate,
     startTime: filteredEvent.startTime && newEventDate,

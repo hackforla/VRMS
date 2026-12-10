@@ -52,7 +52,7 @@ function present<T>(value: T | null | undefined, field: string): T {
   return value;
 }
 
-/** The recurring event as /api/recurringevents would send it: plain fields, no document. */
+/** The worker functions take the plain fields the API sends, not documents. */
 function templateOf(doc: InstanceType<typeof RecurringEvent>): RecurringEventTemplate {
   return {
     _id: doc._id.toString(),
@@ -66,7 +66,7 @@ function templateOf(doc: InstanceType<typeof RecurringEvent>): RecurringEventTem
   };
 }
 
-/** The event as /api/events would send it: plain fields, no document. */
+/** Same conversion for a saved event; the schema marks every field optional, so required ones are checked here. */
 function eventOf(
   doc: InstanceType<typeof Event>,
 ): CheckInEvent & ExistingEvent & { _id: string; date: Date } {
