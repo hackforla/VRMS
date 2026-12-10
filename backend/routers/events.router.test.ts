@@ -31,7 +31,7 @@ testapp.use(express.urlencoded({ extended: false }));
 testapp.use('/api/events', eventsRouter);
 const request = supertest(testapp);
 
-describe('Unit Tests for events.router.js', () => {
+describe('Unit Tests for events.router.ts', () => {
   const mockEvent = {
     _id: 'event123',
     name: 'Test Event',
