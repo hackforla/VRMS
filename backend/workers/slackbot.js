@@ -16,7 +16,7 @@ export default (fetch) => {
           'x-customrequired-header': headerToSend,
         },
       });
-      resJson = await res.json();
+      const resJson = await res.json();
 
       const today = new Date();
 
