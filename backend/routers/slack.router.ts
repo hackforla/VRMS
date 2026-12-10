@@ -32,7 +32,7 @@ if (process.env.NODE_ENV !== 'test') {
 // Finds Id number of channel
 router.get('/findId', (req, res) => {
   publishMessage();
-  findEvent();
+  findEvent(req, res);
   // findProject();
 });
 
@@ -89,29 +89,29 @@ async function publishMessage1(id?: string, text?: string) {
   }
 }
 
-async function findEvent(_req?: Request, res?: Response) {
+async function findEvent(_req: Request, res: Response) {
   Event.find({})
     .then((events) => {
       console.log('EVENTS', events);
-      return res!.status(200).send(events);
+      return res.status(200).send(events);
     })
     .catch((err) => {
       console.log(err);
-      return res!.sendStatus(400);
+      return res.sendStatus(400);
     });
 }
 
-async function findProject(_req?: Request, res?: Response) {
+async function findProject(_req: Request, res: Response) {
   Project.find({})
     .then((project) => {
       project.forEach((cur) => {
         console.log('PROJECT', cur.name);
       });
-      return res!.status(200).send(project);
+      return res.status(200).send(project);
     })
     .catch((err) => {
       console.log(err);
-      return res!.sendStatus(400);
+      return res.sendStatus(400);
     });
 }
 export default router;
