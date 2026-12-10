@@ -2,9 +2,9 @@ import jwt from 'jsonwebtoken';
 import { ObjectId } from 'mongodb';
 
 import EmailController from './email.controller.js';
-import { CONFIG_AUTH } from '../config/index.js';
+import { CONFIG_AUTH } from '../config/index.ts';
 
-import { User, Project, RefreshToken } from '../models/index.js';
+import { User, Project, RefreshToken } from '../models/index.ts';
 import {
   generateRefreshToken,
   getClientIp,

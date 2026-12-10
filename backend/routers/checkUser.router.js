@@ -1,7 +1,7 @@
 import express from 'express';
 const router = express.Router();
 
-import { User } from '../models/user.model.js';
+import { User } from '../models/user.model.ts';
 
 // TODO: Refactor checkuser and test. Consider moving to auth.
 

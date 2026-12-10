@@ -3,13 +3,13 @@ import express from 'express';
 import supertest from 'supertest';
 
 // Mock the Mongoose Event model
-vi.mock('../models/event.model', () => ({
+vi.mock('../models/event.model.ts', () => ({
   Event: {
     find: vi.fn(),
   },
 }));
 
-import { Event } from '../models/event.model.js';
+import { Event } from '../models/event.model.ts';
 //Mock the EventController to isolate router tests
 vi.mock('../controllers', () => ({
   EventController: {

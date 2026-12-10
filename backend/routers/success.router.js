@@ -2,7 +2,7 @@ import express from 'express';
 const router = express.Router();
 import cors from 'cors';
 
-import { Event } from '../models/event.model.js';
+import { Event } from '../models/event.model.ts';
 
 // GET /api/recurringevents/
 router.get("/", cors(), (req, res) => {

@@ -5,8 +5,8 @@ import fs from 'fs';
 import async from 'async';
 import { google } from 'googleapis';
 import fetch from 'node-fetch';
-import { hasMinimumRole } from '../../shared/authorizationUtils.js';
-import { ROLES } from '../../shared/roles.js';
+import { hasMinimumRole } from '../../shared/authorizationUtils.ts';
+import { ROLES } from '../../shared/roles.ts';
 import { authUser } from '../middleware/auth.middleware.js';
 
 const SCOPES = ['https://www.googleapis.com/auth/drive'];

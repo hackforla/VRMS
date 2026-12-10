@@ -1,7 +1,7 @@
 import express from 'express';
 const router = express.Router();
 
-import { CheckIn } from '../models/checkIn.model.js';
+import { CheckIn } from '../models/checkIn.model.ts';
 
 // GET /api/checkins/
 router.get('/', (req, res) => {

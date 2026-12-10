@@ -1,4 +1,4 @@
-import { Event } from '../models/index.js';
+import { Event } from '../models/index.ts';
 
 const EventController = {};
 
