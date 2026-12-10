@@ -1,4 +1,4 @@
-// setupProxy.js - Dynamically setup a proxy from the frontend to the backend. This file
+// setupProxy.ts - Dynamically setup a proxy from the frontend to the backend. This file
 // does not need to be imported. https://create-react-app.dev/docs/adding-custom-environment-variables/
 
 import { createProxyMiddleware } from 'http-proxy-middleware';

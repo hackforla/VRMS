@@ -9,7 +9,7 @@ import {
   isSuperAdmin as checkIsSuperAdmin,
 } from '@shared/authorizationUtils';
 import type { Role } from '@shared/roles';
-import type { UserPayload } from '@shared/types';
+import type { AuthSessionPayload, UserPayload } from '@shared/types';
 import posthog from 'posthog-js';
 import { createContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -17,16 +17,9 @@ import { useHistory } from 'react-router-dom';
 import * as authApi from '../api/auth';
 import { REACT_APP_CUSTOM_REQUEST_HEADER as headerToSend } from '../utils/globalSettings';
 
-// Shape of the body /api/auth/refresh-access-token sends; tokens stay in
-// HttpOnly cookies, so only the user and the expiry reach the client.
-export interface AuthState {
-  user: UserPayload;
-  expiresAt: number;
-}
-
 export interface AuthContextValue {
   // undefined until the first refresh answers, null when there is no session.
-  auth: AuthState | null | undefined;
+  auth: AuthSessionPayload | null | undefined;
   refreshAuth: () => Promise<void>;
   logout: () => Promise<void>;
   loggedIn: () => boolean;
@@ -43,7 +36,7 @@ export interface AuthContextValue {
 export const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [auth, setAuth] = useState<AuthState | null | undefined>();
+  const [auth, setAuth] = useState<AuthSessionPayload | null | undefined>();
   const history = useHistory();
 
   // On mount, check if user has valid session (HttpOnly cookies)
@@ -92,7 +85,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         return;
       }
 
-      const data: AuthState = await response.json();
+      const data: AuthSessionPayload = await response.json();
 
       // Store user data and expiry time (tokens are in HttpOnly cookies)
       // Backend should return: { user, expiresAt: timestamp }

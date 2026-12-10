@@ -1,4 +1,4 @@
-import type { ProjectPayload } from '@shared/types';
+import type { ManagedByUsersUpdatePayload, ProjectPayload } from '@shared/types';
 import { REACT_APP_CUSTOM_REQUEST_HEADER } from '../utils/globalSettings';
 
 class ProjectApiService {
@@ -96,7 +96,7 @@ class ProjectApiService {
     projectId: string,
     userId: string,
     action: string,
-  ): Promise<ProjectPayload | undefined> {
+  ): Promise<ManagedByUsersUpdatePayload | undefined> {
     const url = `${this.baseProjectUrl}${projectId}`;
     const requestOptions = {
       method: 'PATCH',

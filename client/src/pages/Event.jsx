@@ -1,7 +1,7 @@
+import moment from 'moment';
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import moment from 'moment';
-import { REACT_APP_CUSTOM_REQUEST_HEADER as headerToSend} from '../utils/globalSettings';
+import { REACT_APP_CUSTOM_REQUEST_HEADER as headerToSend } from '../utils/globalSettings';
 
 import '../sass/Event.scss';
 
@@ -41,7 +41,7 @@ const Event = (props) => {
           },
         });
         const resJson = await res.json();
-  
+
         setEvent(resJson);
         setIsCheckInReady(resJson.checkInReady);
       } catch (error) {
@@ -55,13 +55,13 @@ const Event = (props) => {
   return (
     <div className="flex-container">
       <div className="event-container">
-        {event && event.location ? (
+        {event?.location ? (
           <div className="event-headers">
             <h4>{event.name}</h4>
             <p>{moment(event.date).format('dddd, MMMM D, YYYY @ h:mm a')}</p>
             <p>{event.location.city}</p>
             <p>{event.location.state}</p>
-            {event.project &&
+            {event.project && (
               <Link
                 to={`/project/${event.project._id}`}
                 className="create-form-button"
@@ -75,7 +75,7 @@ const Event = (props) => {
               >
                 Edit Event
               </Link>
-            }
+            )}
           </div>
         ) : (
           <div>Loading...</div>

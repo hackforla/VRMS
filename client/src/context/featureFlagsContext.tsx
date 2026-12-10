@@ -1,11 +1,10 @@
+import type { FeatureFlagsPayload } from '@shared/types';
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { fetchFeatureFlags } from '../api/featureFlagApiService';
 
-export type FeatureFlags = Record<string, boolean>;
-
 interface FeatureFlagContextValue {
-  flags: FeatureFlags;
+  flags: FeatureFlagsPayload;
   loading: boolean;
 }
 
@@ -22,7 +21,7 @@ export const useFeatureFlags = () => {
 };
 
 export const FeatureFlagProvider = ({ children }: { children: ReactNode }) => {
-  const [flags, setFlags] = useState<FeatureFlags>({});
+  const [flags, setFlags] = useState<FeatureFlagsPayload>({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

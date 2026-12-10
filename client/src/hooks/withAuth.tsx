@@ -1,11 +1,11 @@
+import type { AuthSessionPayload } from '@shared/types';
 import type { ComponentType } from 'react';
 import { Redirect } from 'react-router-dom';
-import type { AuthState } from '../context/authContext';
 import useAuth from './useAuth';
 
 // The wrapped component receives the signed-in session as `auth`.
 const withAuth =
-  <P extends { auth?: AuthState | null }>(Component: ComponentType<P>) =>
+  <P extends { auth?: AuthSessionPayload | null }>(Component: ComponentType<P>) =>
   (props: Omit<P, 'auth'>) => {
     const { auth } = useAuth();
 

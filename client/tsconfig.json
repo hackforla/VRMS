@@ -19,5 +19,5 @@
       "@shared/*": ["../shared/*"]
     }
   },
-  "include": ["src", "vite.config.ts", "tailwind.config.ts", "postcss.config.ts", "../shared"]
+  "include": ["src", "vite.config.ts", "tailwind.config.ts", "../shared"]
 }

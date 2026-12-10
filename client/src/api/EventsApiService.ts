@@ -19,7 +19,7 @@ class EventsApiService {
       const threeWeeksAgo = new Date();
       threeWeeksAgo.setTime(threeWeeksAgo.getTime() - threeWeeksInMilliseconds);
 
-      const dateQuery = `?date[$gt]=${threeWeeksAgo.toISOString().split('.')[0] + 'Z'}`;
+      const dateQuery = `?date[$gt]=${`${threeWeeksAgo.toISOString().split('.')[0]}Z`}`;
 
       const res = await fetch(this.baseUrl + dateQuery, {
         headers: this.headers,

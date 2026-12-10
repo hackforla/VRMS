@@ -8,7 +8,7 @@ const ProjectTeamMemberApi = {
    * other optional parameters, see projectTeamMember model
    */
   postMember(
-    member: Pick<ProjectTeamMemberPayload, 'userId' | 'projectId'> &
+    member: Required<Pick<ProjectTeamMemberPayload, 'userId' | 'projectId'>> &
       Partial<ProjectTeamMemberPayload>,
   ): Promise<ProjectTeamMemberPayload> {
     console.log({ member });

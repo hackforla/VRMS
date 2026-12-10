@@ -134,3 +134,26 @@ export interface UserPayload {
   managedProjects?: string[];
   isActive?: boolean;
 }
+
+// Body of POST /api/auth/refresh-access-token. Tokens stay in HttpOnly
+// cookies, so only the user and the expiry (epoch milliseconds) are sent.
+export interface AuthSessionPayload {
+  user: UserPayload;
+  expiresAt: number;
+}
+
+// Body of GET /api/featureflags: PostHog's getAllFlags, whose values are a
+// boolean or the variant key.
+export type FeatureFlagsPayload = Record<string, string | boolean>;
+
+// Item of GET /api/users/projectManagers: the controller adds these two fields.
+export interface ProjectManagerPayload extends UserPayload {
+  isProjectLead: true;
+  managedProjectNames: string[];
+}
+
+// Body of PATCH /api/projects/:id, which sends both documents back.
+export interface ManagedByUsersUpdatePayload {
+  project: ProjectPayload;
+  user: UserPayload;
+}

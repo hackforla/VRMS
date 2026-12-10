@@ -1,4 +1,4 @@
-import type { UserPayload } from '@shared/types';
+import type { ProjectManagerPayload, UserPayload } from '@shared/types';
 import { REACT_APP_CUSTOM_REQUEST_HEADER } from '../utils/globalSettings';
 
 class UserApiService {
@@ -42,7 +42,7 @@ class UserApiService {
   }
 
   // Fetch user by email
-  async fetchUserByEmail(email: string): Promise<UserPayload | never[]> {
+  async fetchUserByEmail(email: string): Promise<UserPayload[]> {
     try {
       const uri = `${this.baseUserUrl}email/${email}`;
       const res = await fetch(uri, {
@@ -58,7 +58,7 @@ class UserApiService {
 
   async fetchAdmins(): Promise<UserPayload[]> {
     try {
-      const route = this.baseUserUrl + '/admins';
+      const route = `${this.baseUserUrl}/admins`;
       const res = await fetch(route, {
         headers: this.headers,
       });
@@ -70,9 +70,9 @@ class UserApiService {
     return [];
   }
 
-  async fetchProjectsManagers(): Promise<UserPayload[]> {
+  async fetchProjectsManagers(): Promise<ProjectManagerPayload[]> {
     try {
-      const route = this.baseUserUrl + '/projectManagers';
+      const route = `${this.baseUserUrl}/projectManagers`;
       const res = await fetch(route, {
         headers: this.headers,
       });

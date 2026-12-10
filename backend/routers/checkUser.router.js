@@ -20,7 +20,7 @@ import { User } from '../models/user.model.ts';
  *   500 INTERNAL_SERVER_ERROR - database or internal failure; a retry may succeed
  *
  * A server that is unreachable produces no status code at all, so the client
- * classifies that case itself (NETWORK_ERROR in user.service.js).
+ * classifies that case itself (NETWORK_ERROR in user.service.ts).
  */
 
 // POST /api/checkuser/

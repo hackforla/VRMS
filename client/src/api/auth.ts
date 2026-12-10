@@ -7,7 +7,7 @@ const DEFAULT_HEADERS: Record<string, string> = {
 };
 
 export const fetchLogout = async (): Promise<Response> => {
-  return await fetch(BASE_URL + '/logout', {
+  return await fetch(`${BASE_URL}/logout`, {
     method: 'POST',
     headers: DEFAULT_HEADERS,
   });

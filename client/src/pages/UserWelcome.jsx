@@ -35,7 +35,7 @@ const checkInButton = {
   lineHeight: 'normal',
 };
 
-const getEventLabel = (event) => event.project?.name + ' - ' + event.name;
+const getEventLabel = (event) => `${event.project?.name} - ${event.name}`;
 
 export default function UserWelcome() {
   const { auth } = useAuth();
