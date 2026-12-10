@@ -8,14 +8,16 @@
  * boundaries.
  *
  * These are the regression guard for GitHub issue #1872 at the
- * pipeline level (vs. the unit-level guard in `../timezone.test.js`).
+ * pipeline level (vs. the unit-level guard in `../timezone.test.ts`).
  *
- * Run with: bunx vitest run workers/integration/timezone-pipeline.test.js
+ * Run with: bunx vitest run workers/integration/timezone-pipeline.test.ts
  */
 
 import { describe, test, expect, beforeAll, afterEach, afterAll } from 'vitest';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
+import type { CheckInEvent } from '../lib/checkinOps.ts';
+import type { ExistingEvent, RecurringEvent as RecurringEventTemplate } from '../lib/recurringEventOps.ts';
 
 import { RecurringEvent } from '../../models/recurringEvent.model.ts';
 import { Event } from '../../models/event.model.ts';
@@ -23,10 +25,10 @@ import {
   filterTodaysRecurringEvents,
   buildNewEvent,
   isEventDuplicate,
-} from '../lib/recurringEventOps.js';
-import { filterEventsInOpenWindow } from '../lib/checkinOps.js';
+} from '../lib/recurringEventOps.ts';
+import { filterEventsInOpenWindow } from '../lib/checkinOps.ts';
 
-let mongoServer;
+let mongoServer: MongoMemoryServer;
 
 beforeAll(async () => {
   mongoServer = await MongoMemoryServer.create();
@@ -43,10 +45,43 @@ afterAll(async () => {
   await mongoServer.stop();
 });
 
+function present<T>(value: T | null | undefined, field: string): T {
+  if (value === null || value === undefined) {
+    throw new Error(`expected the saved document to have ${field}`);
+  }
+  return value;
+}
+
+/** The recurring event as /api/recurringevents would send it: plain fields, no document. */
+function templateOf(doc: InstanceType<typeof RecurringEvent>): RecurringEventTemplate {
+  return {
+    _id: doc._id.toString(),
+    name: doc.name ?? undefined,
+    hacknight: doc.hacknight ?? undefined,
+    eventType: doc.eventType ?? undefined,
+    date: present(doc.date, 'a date'),
+    startTime: doc.startTime ?? undefined,
+    endTime: doc.endTime ?? undefined,
+    hours: present(doc.hours, 'hours'),
+  };
+}
+
+/** The event as /api/events would send it: plain fields, no document. */
+function eventOf(
+  doc: InstanceType<typeof Event>,
+): CheckInEvent & ExistingEvent & { _id: string; date: Date } {
+  return {
+    _id: doc._id.toString(),
+    name: doc.name ?? undefined,
+    date: present(doc.date, 'a date'),
+    checkInReady: present(doc.checkInReady, 'checkInReady'),
+  };
+}
+
 /**
  * Convenience: extract the wall-clock hour of a JS Date in America/Los_Angeles.
  */
-function hourInLA(date) {
+function hourInLA(date: Date) {
   return parseInt(
     date.toLocaleString('en-US', {
       timeZone: 'America/Los_Angeles',
@@ -75,9 +110,9 @@ describe('timezone pipeline — core: Tuesday 7pm PST event', () => {
     const todayDate = new Date('2025-01-07T20:00:00Z');
 
     // Day filter must include this recurring event (LA Tuesday matches LA Tuesday)
-    const filtered = await filterTodaysRecurringEvents([recurring], todayDate);
+    const filtered = await filterTodaysRecurringEvents([templateOf(recurring)], todayDate);
     expect(filtered).toHaveLength(1);
-    expect(filtered[0]._id.toString()).toBe(recurring._id.toString());
+    expect(filtered[0]._id).toBe(recurring._id.toString());
 
     // Build new event payload from the recurring template
     const payload = await buildNewEvent(filtered[0], todayDate);
@@ -86,7 +121,7 @@ describe('timezone pipeline — core: Tuesday 7pm PST event', () => {
     expect(payload.date).toBeInstanceOf(Date);
 
     // Persist as a real Event
-    const savedEvent = await Event.create(payload);
+    const savedEvent = eventOf(await Event.create(payload));
 
     // 7pm PST in LA wall-clock
     expect(hourInLA(savedEvent.date)).toBe(19);
@@ -98,7 +133,7 @@ describe('timezone pipeline — core: Tuesday 7pm PST event', () => {
     const beforeOpen = new Date('2025-01-08T02:45:00Z');
     const openNow = await filterEventsInOpenWindow([savedEvent], beforeOpen);
     expect(openNow).toHaveLength(1);
-    expect(openNow[0]._id.toString()).toBe(savedEvent._id.toString());
+    expect(openNow[0]._id).toBe(savedEvent._id);
 
     // 8pm PST = 4am UTC Jan 8 — well past the 30-minute open window
     const afterOpen = new Date('2025-01-08T04:00:00Z');
@@ -123,7 +158,7 @@ describe('timezone pipeline — day filter: Wednesday UTC, Tuesday LA', () => {
     // 2am PST Wednesday Jan 8 = 10am UTC Wednesday Jan 8 — genuinely Wednesday in LA
     const todayDate = new Date('2025-01-08T10:00:00Z');
 
-    const filtered = await filterTodaysRecurringEvents([recurring], todayDate);
+    const filtered = await filterTodaysRecurringEvents([templateOf(recurring)], todayDate);
     expect(filtered).toEqual([]);
   });
 });
@@ -149,11 +184,11 @@ describe('timezone pipeline — DST spring-forward', () => {
     // 1pm PDT Sunday Mar 9 2025 = 20:00 UTC. After spring-forward, PDT = UTC-7.
     const todayDate = new Date('2025-03-09T20:00:00Z');
 
-    const filtered = await filterTodaysRecurringEvents([recurring], todayDate);
+    const filtered = await filterTodaysRecurringEvents([templateOf(recurring)], todayDate);
     expect(filtered).toHaveLength(1);
 
     const payload = await buildNewEvent(filtered[0], todayDate);
-    const savedEvent = await Event.create(payload);
+    const savedEvent = eventOf(await Event.create(payload));
 
     // 7pm in LA wall-clock — DST preserved
     expect(hourInLA(savedEvent.date)).toBe(19);
@@ -190,13 +225,13 @@ describe('timezone pipeline — duplicate detection', () => {
       hours: 2,
     });
 
-    expect(isEventDuplicate(recurringTemplate, [existing], todayDate)).toBe(true);
+    expect(isEventDuplicate(templateOf(recurringTemplate), [eventOf(existing)], todayDate)).toBe(true);
 
     // Sanity: an unrelated name on the same day is NOT a duplicate
-    expect(isEventDuplicate({ name: 'Other Event' }, [existing], todayDate)).toBe(false);
+    expect(isEventDuplicate({ name: 'Other Event' }, [eventOf(existing)], todayDate)).toBe(false);
 
     // Sanity: same name but a different LA day is NOT a duplicate
     const differentDay = new Date('2025-01-09T20:00:00Z'); // Wednesday LA
-    expect(isEventDuplicate(recurringTemplate, [existing], differentDay)).toBe(false);
+    expect(isEventDuplicate(templateOf(recurringTemplate), [eventOf(existing)], differentDay)).toBe(false);
   });
 });

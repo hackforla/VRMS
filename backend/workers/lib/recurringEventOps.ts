@@ -6,7 +6,7 @@
  * no HTTP, no DB, no I/O — only deterministic transformations over plain
  * event objects so they can be unit-tested in isolation.
  *
- * All timezone-correct comparisons delegate to `./eventTime.js`.
+ * All timezone-correct comparisons delegate to `./eventTime.ts`.
  *
  * Related: GitHub issue #1872.
  */
@@ -16,48 +16,60 @@ import {
   getTodayDayLA,
   generateEventFromRecurring,
   checkIfSameDayLA,
-} from './eventTime.js';
+} from './eventTime.ts';
 
-/**
- * @typedef {Object} RecurringEvent
- * @property {string} [_id] - MongoDB ObjectId (used to link created events back)
- * @property {string | Date} date - Stored UTC timestamp for the recurring event
- * @property {number} [hours] - Event duration in hours
- * @property {string} [name] - Event name
- * @property {string} [hacknight] - Hacknight identifier
- * @property {string} [eventType] - Event type label
- * @property {string} [eventDescription] - Human-readable description
- * @property {Object} [project] - Associated project document
- * @property {string | Date} [startTime] - Start time (may differ from date)
- * @property {string | Date} [endTime] - End time
- * @property {{ city?: string, state?: string, country?: string }} [location]
- */
+export interface RecurringEvent {
+  /** MongoDB ObjectId (used to link created events back) */
+  _id?: string;
+  /** Stored UTC timestamp for the recurring event */
+  date: string | Date;
+  /** Event duration in hours */
+  hours: number;
+  name?: string;
+  hacknight?: string;
+  eventType?: string;
+  /** Human-readable description */
+  eventDescription?: string;
+  project?: unknown;
+  /** Start time (may differ from date) */
+  startTime?: string | Date;
+  endTime?: string | Date;
+  location?: { city?: string; state?: string; country?: string };
+}
 
-/**
- * @typedef {Object} NewEventPayload
- * Shape POSTed to /api/events/ when creating a new occurrence.
- * @property {string} [name]
- * @property {string} [hacknight]
- * @property {string} [eventType]
- * @property {string} [description]
- * @property {Object} [project]
- * @property {Date} [date]
- * @property {Date} [startTime]
- * @property {Date} [endTime]
- * @property {number} [hours]
- * @property {{ city: string, state: string, country: string }} [location]
- * @property {{ recurringEventId: string }} [recurringEventLink]
- */
+/** Shape POSTed to /api/events/ when creating a new occurrence. */
+export interface NewEventPayload {
+  name?: string;
+  hacknight?: string;
+  eventType?: string;
+  description?: string;
+  project?: unknown;
+  date?: Date | '' | string;
+  startTime?: Date | '' | string;
+  endTime?: Date | '' | string;
+  hours?: number;
+  location?: { city: string; state: string; country: string };
+  recurringEventLink: { recurringEventId?: string };
+}
+
+/** An already-created event, as far as duplicate detection reads it. */
+export interface ExistingEvent {
+  name?: string;
+  date: string | Date;
+  recurringEventLink?: { recurringEventId?: string };
+}
 
 /**
  * Filter a list of recurring events down to the ones whose day-of-week
  * (in America/Los_Angeles) matches `todayDate`'s day-of-week (also in LA).
  *
- * @param {RecurringEvent[]} recurringEvents
- * @param {Date} todayDate - JS Date representing "now"
- * @returns {Promise<RecurringEvent[]>} Subset whose day-of-week matches today
+ * @param todayDate - JS Date representing "now"
+ * @returns Subset whose day-of-week matches today
  */
-export async function filterTodaysRecurringEvents(recurringEvents, todayDate) {
+export async function filterTodaysRecurringEvents<T extends Pick<RecurringEvent, 'date'>>(
+  recurringEvents: T[],
+  todayDate: Date,
+): Promise<T[]> {
   if (!Array.isArray(recurringEvents) || recurringEvents.length === 0) {
     return [];
   }
@@ -73,17 +85,19 @@ export async function filterTodaysRecurringEvents(recurringEvents, todayDate) {
  * historically constructed before delegating to `createEvent()`:
  * `{ name, hacknight, eventType, description, project, date, startTime, endTime, hours, location? }`.
  *
- * @param {RecurringEvent} filteredEvent - Recurring event template
- * @param {Date} todayDate - JS Date representing "now"
- * @returns {Promise<NewEventPayload>}
+ * @param filteredEvent - Recurring event template
+ * @param todayDate - JS Date representing "now"
  */
-export async function buildNewEvent(filteredEvent, todayDate) {
+export async function buildNewEvent(
+  filteredEvent: RecurringEvent,
+  todayDate: Date,
+): Promise<NewEventPayload> {
   const { newEventDate, newEndTime } = generateEventFromRecurring(
     filteredEvent,
     todayDate,
   );
 
-  const eventToCreate = {
+  const eventToCreate: NewEventPayload = {
     name: filteredEvent.name && filteredEvent.name,
     hacknight: filteredEvent.hacknight && filteredEvent.hacknight,
     eventType: filteredEvent.eventType && filteredEvent.eventType,
@@ -123,12 +137,12 @@ export async function buildNewEvent(filteredEvent, todayDate) {
  *   2. Name + same LA calendar day — fallback for events created before the
  *      `recurringEventLink` field was introduced.
  *
- * @param {RecurringEvent} recurringEvent
- * @param {Array<{ name: string, date: string | Date, recurringEventLink?: { recurringEventId?: string } }>} existingEvents
- * @param {Date} todayDate
- * @returns {boolean}
  */
-export function isEventDuplicate(recurringEvent, existingEvents, todayDate) {
+export function isEventDuplicate(
+  recurringEvent: Pick<RecurringEvent, '_id' | 'name'>,
+  existingEvents: Array<ExistingEvent | null | undefined>,
+  todayDate: Date,
+): boolean {
   if (!Array.isArray(existingEvents) || existingEvents.length === 0) {
     return false;
   }

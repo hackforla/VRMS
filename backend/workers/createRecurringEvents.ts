@@ -1,7 +1,13 @@
-import { generateEventData } from './lib/generateEventData.js';
+import { type EventDataResult, generateEventData } from './lib/generateEventData.ts';
+import type { CronLike, EventPayload, FetchFn, RecurringEventTemplate } from './types.ts';
 
 //API CALLS to GET and POST
-const fetchData = async (endpoint, URL, headerToSend, fetch) => {
+const fetchData = async <T>(
+  endpoint: string,
+  URL: string,
+  headerToSend: string,
+  fetch: FetchFn,
+): Promise<T[]> => {
   try {
     const res = await fetch(`${URL}${endpoint}`, {
       headers: { 'x-customrequired-header': headerToSend },
@@ -14,7 +20,12 @@ const fetchData = async (endpoint, URL, headerToSend, fetch) => {
   }
 };
 
-const createEvents = async (eventArray, URL, headerToSend, fetch) => {
+const createEvents = async (
+  eventArray: unknown[] | null | undefined,
+  URL: string,
+  headerToSend: string,
+  fetch: FetchFn,
+) => {
   if (!eventArray) return null;
 
   try {
@@ -34,7 +45,7 @@ const createEvents = async (eventArray, URL, headerToSend, fetch) => {
   }
 };
 
-const isSameUTCDate = (eventDate, todayDate) => {
+const isSameUTCDate = (eventDate: Date, todayDate: Date) => {
   return (
     eventDate.getUTCFullYear() === todayDate.getUTCFullYear() &&
     eventDate.getUTCMonth() === todayDate.getUTCMonth() &&
@@ -42,26 +53,37 @@ const isSameUTCDate = (eventDate, todayDate) => {
   );
 };
 
-const doesEventExist = (recurringEventName, today, events) =>
+const doesEventExist = (
+  recurringEventName: string | undefined,
+  today: Date,
+  events: EventPayload[],
+) =>
   events.some((event) => {
-    const eventDate = new Date(event.date);
+    const eventDate = new Date(event.date ?? Number.NaN);
     return isSameUTCDate(eventDate, today) && event.name === recurringEventName;
   });
 
-const adjustToLosAngelesTime = (eventDate) => {
+const adjustToLosAngelesTime = (eventDate: Date | string | number) => {
   const tempDate = new Date(eventDate);
-  const losAngelesOffsetHours = new Intl.DateTimeFormat('en-US', {
+  const offsetPart = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/Los_Angeles',
     timeZoneName: 'shortOffset',
   })
     .formatToParts(tempDate)
-    .find((part) => part.type === 'timeZoneName')
-    .value.slice(3);
+    .find((part) => part.type === 'timeZoneName');
+  if (!offsetPart) throw new Error('Could not read the Los Angeles UTC offset');
+  const losAngelesOffsetHours = offsetPart.value.slice(3);
   const offsetMinutes = parseInt(losAngelesOffsetHours, 10) * 60;
   return new Date(tempDate.getTime() + offsetMinutes * 60000);
 };
 
-const filterAndCreateEvents = async (events, recurringEvents, URL, headerToSend, fetch) => {
+const filterAndCreateEvents = async (
+  events: EventPayload[],
+  recurringEvents: RecurringEventTemplate[] | null | undefined,
+  URL: string,
+  headerToSend: string,
+  fetch: FetchFn,
+) => {
   const today = new Date();
   const todayUTCDay = today.getUTCDay();
 
@@ -76,7 +98,7 @@ const filterAndCreateEvents = async (events, recurringEvents, URL, headerToSend,
   if (!eventsToCreate || eventsToCreate?.length === 0) {
     return 'No events for today.';
   } else {
-    const batchEvents = [];
+    const batchEvents: EventDataResult[] = [];
     for (const event of eventsToCreate) {
       const correctedStartTime = adjustToLosAngelesTime(event.startTime);
       const timeCorrectedEvent = {
@@ -93,11 +115,11 @@ const filterAndCreateEvents = async (events, recurringEvents, URL, headerToSend,
   }
 };
 
-const runTask = async (fetch, URL, headerToSend) => {
+const runTask = async (fetch: FetchFn, URL: string, headerToSend: string) => {
   console.log("Creating today's events...");
   const [events, recurringEvents] = await Promise.all([
-    fetchData('/api/events/', URL, headerToSend, fetch),
-    fetchData('/api/recurringevents/', URL, headerToSend, fetch),
+    fetchData<EventPayload>('/api/events/', URL, headerToSend, fetch),
+    fetchData<RecurringEventTemplate>('/api/recurringevents/', URL, headerToSend, fetch),
   ]);
 
   const checkAndCreateEvents = await filterAndCreateEvents(
@@ -110,18 +132,19 @@ const runTask = async (fetch, URL, headerToSend) => {
   console.log(checkAndCreateEvents);
 };
 
-const scheduleTask = (cron, fetch, URL, headerToSend) => {
+const scheduleTask = (cron: CronLike, fetch: FetchFn, URL: string, headerToSend: string) => {
   return cron.schedule('*/30 * * * *', () => {
     runTask(fetch, URL, headerToSend).catch((error) => console.error('Error running task:', error));
   });
 };
 
-const createRecurringEvents = (cron, fetch) => {
+const createRecurringEvents = (cron: CronLike, fetch: FetchFn) => {
   const URL =
     process.env.NODE_ENV === 'prod'
       ? 'https://www.vrms.io'
       : `http://localhost:${process.env.BACKEND_PORT}`;
-  const headerToSend = process.env.CUSTOM_REQUEST_HEADER;
+  // app.js asserts CUSTOM_REQUEST_HEADER is set before the workers are created.
+  const headerToSend = process.env.CUSTOM_REQUEST_HEADER as string;
 
   return scheduleTask(cron, fetch, URL, headerToSend);
 };

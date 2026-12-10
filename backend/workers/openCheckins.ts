@@ -1,18 +1,21 @@
-export default (cron, fetch) => {
+import type { CronLike, EventPayload, FetchFn } from './types.ts';
+
+export default (cron: CronLike, fetch: FetchFn) => {
   const url =
     process.env.NODE_ENV === 'prod'
       ? 'https://www.vrms.io'
       : `http://localhost:${process.env.BACKEND_PORT}`;
-  const headerToSend = process.env.CUSTOM_REQUEST_HEADER;
+  // app.js asserts CUSTOM_REQUEST_HEADER is set before the workers are created.
+  const headerToSend = process.env.CUSTOM_REQUEST_HEADER as string;
 
-  async function fetchEvents() {
+  async function fetchEvents(): Promise<EventPayload[] | undefined> {
     try {
       const res = await fetch(`${url}/api/events`, {
         headers: {
           'x-customrequired-header': headerToSend,
         },
       });
-      const resJson = await res.json();
+      const resJson = (await res.json()) as EventPayload[];
 
       return resJson;
     } catch (error) {
@@ -20,7 +23,9 @@ export default (cron, fetch) => {
     }
   }
 
-  async function updateEvents(eventsToUpdate) {
+  async function updateEvents(
+    eventsToUpdate: { _id: string; checkInReady: boolean }[],
+  ) {
     try {
       const res = await fetch(`${url}/api/events/batchUpdate`, {
         method: 'PATCH',
@@ -38,7 +43,7 @@ export default (cron, fetch) => {
     }
   }
 
-  async function sortAndFilterEvents(currentTime) {
+  async function sortAndFilterEvents(_currentTime: Date) {
     const events = await fetchEvents();
 
     // Get current time in LA and set to date variable
@@ -66,7 +71,7 @@ export default (cron, fetch) => {
     }
   }
 
-  async function openCheckins(events) {
+  async function openCheckins(events: EventPayload[] | undefined) {
     if (events && events.length > 0) {
       console.log('Opening check-ins');
       const batchEventsToUpdate = events.map((e) => ({

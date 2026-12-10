@@ -8,7 +8,7 @@
  * - DST spring-forward / fall-back transitions
  * - Checkin open/close window calculations
  *
- * Run with: TZ=UTC npx vitest run backend/workers/timezone.test.js
+ * Run with: TZ=UTC npx vitest run backend/workers/timezone.test.ts
  *
  * Related: GitHub issue #1872, PR #2116
  */
@@ -21,7 +21,7 @@ import {
   generateEventFromRecurring,
   isInOpenWindow,
   isPastCloseWindow,
-} from './lib/eventTime.js';
+} from './lib/eventTime.ts';
 
 // -- The tests --
 

@@ -18,21 +18,25 @@ export const CHECKIN_CLOSE_HOURS = 3;
 /** Minutes before event start that the check-in window opens. */
 export const CHECKIN_OPEN_WINDOW_MINUTES = 30;
 
-/**
- * @typedef {{ date: string | Date }} EventLike
- * Minimum required shape from an event or recurring event document.
- */
+/** Minimum required shape from an event or recurring event document. */
+export interface EventLike {
+  date: string | Date;
+}
 
 /**
- * @typedef {{ date: string | Date, hours: number }} RecurringEventTemplate
  * Fields required by generateEventFromRecurring. The full document shape
  * is defined in the Mongoose recurringEvent model.
  */
+export interface RecurringEventTemplate {
+  date: string | Date;
+  hours: number;
+}
 
-/**
- * @typedef {{ newEventDate: Date, newEndTime: Date }} GeneratedEventTimes
- * Computed start and end times for a new event occurrence.
- */
+/** Computed start and end times for a new event occurrence. */
+export interface GeneratedEventTimes {
+  newEventDate: Date;
+  newEndTime: Date;
+}
 
 /**
  * Get the day-of-week for an event's stored date, in LA time.
@@ -40,10 +44,9 @@ export const CHECKIN_OPEN_WINDOW_MINUTES = 30;
  * Temporal.ZonedDateTime.dayOfWeek is ISO (1=Mon..7=Sun).
  * Converted to JS convention with % 7 so Sunday = 0.
  *
- * @param {EventLike} event
- * @returns {number} JS day-of-week: 0=Sun, 1=Mon, ..., 6=Sat
+ * @returns JS day-of-week: 0=Sun, 1=Mon, ..., 6=Sat
  */
-export function getEventDayLA(event) {
+export function getEventDayLA(event: EventLike): number {
   const instant = Temporal.Instant.fromEpochMilliseconds(
     new Date(event.date).getTime(),
   );
@@ -57,10 +60,10 @@ export const getEventDay = getEventDayLA;
 /**
  * Get today's day-of-week in LA time.
  *
- * @param {Date | string | null} [now=null] - Reference time; defaults to current system time
- * @returns {number} JS day-of-week: 0=Sun, 1=Mon, ..., 6=Sat
+ * @param [now=null] - Reference time; defaults to current system time
+ * @returns JS day-of-week: 0=Sun, 1=Mon, ..., 6=Sat
  */
-export function getTodayDayLA(now = null) {
+export function getTodayDayLA(now: Date | string | null = null): number {
   if (now !== null) {
     return Temporal.Instant.fromEpochMilliseconds(new Date(now).getTime())
       .toZonedDateTimeISO(TZ).dayOfWeek % 7;
@@ -76,11 +79,12 @@ export function getTodayDayLA(now = null) {
  * This correctly handles DST transitions — a 7pm PST event stays at 7pm PDT
  * after spring forward.
  *
- * @param {RecurringEventTemplate} filteredEvent
- * @param {Date} todayDate - Today's date as a JS Date
- * @returns {GeneratedEventTimes}
+ * @param todayDate - Today's date as a JS Date
  */
-export function generateEventFromRecurring(filteredEvent, todayDate) {
+export function generateEventFromRecurring(
+  filteredEvent: RecurringEventTemplate,
+  todayDate: Date,
+): GeneratedEventTimes {
   // Extract LA time-of-day from the stored UTC timestamp
   const storedInstant = Temporal.Instant.fromEpochMilliseconds(
     new Date(filteredEvent.date).getTime(),
@@ -113,11 +117,11 @@ export function generateEventFromRecurring(filteredEvent, todayDate) {
 /**
  * Check if two dates fall on the same calendar day in LA time.
  *
- * @param {Date | string} eventDate
- * @param {Date | string} referenceDate
- * @returns {boolean}
  */
-export function checkIfSameDayLA(eventDate, referenceDate) {
+export function checkIfSameDayLA(
+  eventDate: Date | string,
+  referenceDate: Date | string,
+): boolean {
   const eventInstant = Temporal.Instant.fromEpochMilliseconds(
     new Date(eventDate).getTime(),
   );
@@ -135,11 +139,10 @@ export function checkIfSameDayLA(eventDate, referenceDate) {
  * Check if an event starts between now and 30 minutes from now.
  * Uses UTC instants for comparison — no timezone conversion needed.
  *
- * @param {Date | string} eventDate - Event start time
- * @param {Date | string} now - Current time
- * @returns {boolean}
+ * @param eventDate - Event start time
+ * @param now - Current time
  */
-export function isInOpenWindow(eventDate, now) {
+export function isInOpenWindow(eventDate: Date | string, now: Date | string): boolean {
   const eventInstant = Temporal.Instant.fromEpochMilliseconds(
     new Date(eventDate).getTime(),
   );
@@ -158,11 +161,10 @@ export function isInOpenWindow(eventDate, now) {
  * Check if 3 hours have passed since the event started.
  * Uses UTC instants for comparison — no timezone conversion needed.
  *
- * @param {Date | string} eventDate - Event start time
- * @param {Date | string} now - Current time
- * @returns {boolean}
+ * @param eventDate - Event start time
+ * @param now - Current time
  */
-export function isPastCloseWindow(eventDate, now) {
+export function isPastCloseWindow(eventDate: Date | string, now: Date | string): boolean {
   const eventInstant = Temporal.Instant.fromEpochMilliseconds(
     new Date(eventDate).getTime(),
   );

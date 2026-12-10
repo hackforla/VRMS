@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import type { EventPayload, RecurringEventTemplate } from './types.ts';
 
-vi.mock('./lib/generateEventData.js', () => ({
+vi.mock('./lib/generateEventData.ts', () => ({
   generateEventData: vi.fn((event) => ({ ...event, generated: true })),
 }));
 vi.mock('node-fetch', () => ({ default: vi.fn() }));
@@ -15,18 +16,25 @@ const {
   filterAndCreateEvents,
   runTask,
   scheduleTask,
-} = await vi.importActual('./createRecurringEvents.js');
+} = await vi.importActual<typeof import('./createRecurringEvents.ts')>(
+  './createRecurringEvents.ts',
+);
 
-import { generateEventData } from './lib/generateEventData.js';
-import fetch from 'node-fetch';
+import { generateEventData } from './lib/generateEventData.ts';
+import fetch, { type Response } from 'node-fetch';
 import MockDate from 'mockdate';
-import cron from 'node-cron';
+import cron, { type ScheduledTask } from 'node-cron';
+
+// The workers read only ok and json() from a response.
+const asResponse = (partial: { ok: boolean; json: () => Promise<unknown> }) =>
+  partial as unknown as Response;
+const fetchMock = vi.mocked(fetch);
 
 describe('createRecurringEvents Module Tests', () => {
   const mockURL = 'http://localhost:3000';
   const mockHeader = 'mock-header';
-  let mockEvents;
-  let mockRecurringEvents;
+  let mockEvents: EventPayload[];
+  let mockRecurringEvents: RecurringEventTemplate[];
 
   beforeEach(() => {
     MockDate.set('2023-11-02T00:00:00Z');
@@ -34,19 +42,19 @@ describe('createRecurringEvents Module Tests', () => {
     mockEvents = [
       { name: 'Event 1', date: '2023-11-02T19:00:00Z' },
       { name: 'Event 2', date: '2023-11-02T07:00:00Z' },
-    ];
+    ] as EventPayload[];
     mockRecurringEvents = [
       { name: 'Event 1', date: '2023-11-02T19:00:00Z' },
       { name: 'Event 2', date: '2023-11-02T07:00:00Z' },
       { name: 'Event 3', date: '2023-11-03T07:00:00Z' },
-    ];
+    ] as RecurringEventTemplate[];
 
     vi.clearAllMocks();
 
-    fetch.mockResolvedValue({
+    fetchMock.mockResolvedValue(asResponse({
       ok: true,
       json: vi.fn().mockResolvedValue(mockEvents),
-    });
+    }));
   });
 
   afterEach(() => {
@@ -56,10 +64,10 @@ describe('createRecurringEvents Module Tests', () => {
 
   describe('fetchData', () => {
     it('should fetch data from the API endpoint', async () => {
-      fetch.mockResolvedValueOnce({
+      fetchMock.mockResolvedValueOnce(asResponse({
         ok: true,
         json: vi.fn().mockResolvedValue(mockEvents),
-      });
+      }));
 
       const result = await fetchData('/api/events/', mockURL, mockHeader, fetch);
 
@@ -70,7 +78,7 @@ describe('createRecurringEvents Module Tests', () => {
     });
 
     it('should handle API fetch failures', async () => {
-      fetch.mockRejectedValueOnce(new Error('Network error'));
+      fetchMock.mockRejectedValueOnce(new Error('Network error'));
 
       const result = await fetchData('/api/events/', mockURL, mockHeader, fetch);
 
@@ -170,7 +178,7 @@ describe('createRecurringEvents Module Tests', () => {
           date: '2023-11-04T08:00:00Z',
           startTime: '2023-11-04T08:00:00Z',
         },
-      ];
+      ] as RecurringEventTemplate[];
       await filterAndCreateEvents([], preDstEvent, mockURL, mockHeader, fetch);
 
       expect(generateEventData).toHaveBeenCalledWith(
@@ -201,7 +209,7 @@ describe('createRecurringEvents Module Tests', () => {
           date: '2023-11-05T09:00:00Z',
           startTime: '2023-11-05T09:00:00Z',
         },
-      ];
+      ] as RecurringEventTemplate[];
 
       await filterAndCreateEvents([], dstTransitionEvent, mockURL, mockHeader, fetch);
 
@@ -232,7 +240,7 @@ describe('createRecurringEvents Module Tests', () => {
           date: '2024-03-10T09:00:00Z',
           startTime: '2024-03-10T09:00:00Z',
         },
-      ];
+      ] as RecurringEventTemplate[];
 
       await filterAndCreateEvents([], preDstStartEvent, mockURL, mockHeader, fetch);
 
@@ -264,7 +272,7 @@ describe('createRecurringEvents Module Tests', () => {
           date: '2024-03-10T10:00:00Z',
           startTime: '2024-03-10T10:00:00Z',
         },
-      ];
+      ] as RecurringEventTemplate[];
       await filterAndCreateEvents([], dstStartTransitionEvent, mockURL, mockHeader, fetch);
 
       expect(generateEventData).toHaveBeenCalledWith(
@@ -289,19 +297,19 @@ describe('createRecurringEvents Module Tests', () => {
 
   describe('runTask', () => {
     it('should fetch data but not create events if all exist', async () => {
-      fetch.mockResolvedValueOnce({
+      fetchMock.mockResolvedValueOnce(asResponse({
         ok: true,
         json: vi.fn().mockResolvedValue(mockEvents),
-      });
+      }));
 
-      fetch.mockResolvedValueOnce({
+      fetchMock.mockResolvedValueOnce(asResponse({
         ok: true,
         json: vi.fn().mockResolvedValue(mockRecurringEvents),
-      });
+      }));
 
       await runTask(fetch, mockURL, mockHeader);
 
-      console.log('Actual fetch calls:', fetch.mock.calls);
+      console.log('Actual fetch calls:', fetchMock.mock.calls);
       expect(fetch).toHaveBeenCalledTimes(2);
 
       expect(fetch).toHaveBeenCalledWith(
@@ -320,10 +328,10 @@ describe('createRecurringEvents Module Tests', () => {
     it('should create a new event via POST request', async () => {
       const mockEvent = { name: 'Event 1', date: '2023-11-02T19:00:00Z' };
       const mockEventArray = [mockEvent];
-      fetch.mockResolvedValueOnce({
+      fetchMock.mockResolvedValueOnce(asResponse({
         ok: true,
         json: vi.fn().mockResolvedValue({ id: 1, ...mockEvent }),
-      });
+      }));
 
       const result = await createEvents(mockEventArray, mockURL, mockHeader, fetch);
 
@@ -339,7 +347,7 @@ describe('createRecurringEvents Module Tests', () => {
     });
 
     it('should return null if event creation fails', async () => {
-      fetch.mockRejectedValueOnce(new Error('Network error'));
+      fetchMock.mockRejectedValueOnce(new Error('Network error'));
 
       const result = await createEvents(null, mockURL, mockHeader, fetch);
 
@@ -350,7 +358,8 @@ describe('createRecurringEvents Module Tests', () => {
   describe('scheduleTask', () => {
     it('should schedule the runTask function', () => {
       const scheduleSpy = vi.spyOn(cron, 'schedule').mockImplementation((_, callback) => {
-        callback();
+        if (typeof callback === 'function') callback('manual');
+        return {} as ScheduledTask;
       });
 
       scheduleTask(cron, fetch, mockURL, mockHeader);

@@ -1,34 +1,40 @@
 /**
- * @typedef {Object} RecurringEventObj
  * Input shape for generateEventData. `startTime` and `hours` are required;
  * all other fields are passed through to the output unchanged.
- * @property {string | Date} startTime - Event start time; used to extract local h/m/s
- * @property {number} hours - Duration in hours; used to compute endTime
- * @property {string} [name]
- * @property {string} [hacknight]
- * @property {string} [eventType]
- * @property {string} [eventDescription]
- * @property {Object} [project]
- * @property {string | Date} [date]
- * @property {string | Date} [endTime]
- * @property {{ city?: string, state?: string, country?: string }} [location]
  */
+export interface RecurringEventObj {
+  /** Event start time; used to extract local h/m/s */
+  startTime: string | Date;
+  /** Duration in hours; used to compute endTime */
+  hours: number;
+  name?: string;
+  hacknight?: string;
+  eventType?: string;
+  eventDescription?: string;
+  project?: unknown;
+  date?: string | Date;
+  endTime?: string | Date;
+  location?: { city?: string; state?: string; country?: string };
+}
 
 /**
- * @typedef {Object} EventDataResult
- * Output of generateEventData — same fields as RecurringEventObj but with
- * `date`, `startTime`, and `endTime` replaced by computed JS Date objects.
- * @property {string} [name]
- * @property {string} [hacknight]
- * @property {string} [eventType]
- * @property {string} [description]
- * @property {Object} [project]
- * @property {Date} [date]
- * @property {Date} [startTime]
- * @property {Date} [endTime]
- * @property {number} [hours]
- * @property {{ city: string, state: string, country: string }} [location]
+ * Output of generateEventData: the passed-through fields with `date`,
+ * `startTime` and `endTime` replaced by computed JS Dates. A falsy input
+ * (for example an empty string) is passed through as is, so the date fields
+ * can also be ''.
  */
+export interface EventDataResult {
+  name?: string;
+  hacknight?: string;
+  eventType?: string;
+  description?: string;
+  project?: unknown;
+  date?: Date | '';
+  startTime?: Date | '';
+  endTime?: Date | '';
+  hours?: number;
+  location?: { city: string; state: string; country: string };
+}
 
 /**
  * Build a new event document from a recurring event template and a reference date.
@@ -38,13 +44,15 @@
  * `endTime` is computed by adding `eventObj.hours` to the start hour.
  *
  * NOTE: This uses local (system) time arithmetic, not timezone-aware Temporal.
- * For DST-correct handling prefer `generateEventFromRecurring` in eventTime.js.
+ * For DST-correct handling prefer `generateEventFromRecurring` in eventTime.ts.
  *
- * @param {RecurringEventObj} eventObj - Recurring event template
- * @param {Date} [TODAY_DATE=new Date()] - Reference date for the new occurrence
- * @returns {EventDataResult}
+ * @param eventObj - Recurring event template
+ * @param [TODAY_DATE=new Date()] - Reference date for the new occurrence
  */
-function generateEventData(eventObj, TODAY_DATE = new Date()) {
+function generateEventData(
+  eventObj: RecurringEventObj,
+  TODAY_DATE: Date = new Date(),
+): EventDataResult {
   const eventDate = new Date(eventObj.startTime);
   const hours = eventDate.getHours();
   const minutes = eventDate.getMinutes();
@@ -75,7 +83,7 @@ function generateEventData(eventObj, TODAY_DATE = new Date()) {
     milliseconds,
   );
 
-  const eventToCreate = {
+  const eventToCreate: EventDataResult = {
     name: eventObj.name && eventObj.name,
     hacknight: eventObj.hacknight && eventObj.hacknight,
     eventType: eventObj.eventType && eventObj.eventType,
@@ -87,11 +95,12 @@ function generateEventData(eventObj, TODAY_DATE = new Date()) {
     hours: eventObj.hours && eventObj.hours,
   };
 
-  if (eventObj.hasOwnProperty('location')) {
+  if (Object.hasOwn(eventObj, 'location')) {
+    const location = eventObj.location as NonNullable<RecurringEventObj['location']>;
     eventToCreate.location = {
-      city: eventObj.location.city ? eventObj.location.city : 'REMOTE',
-      state: eventObj.location.state ? eventObj.location.state : 'REMOTE',
-      country: eventObj.location.country ? eventObj.location.country : 'REMOTE',
+      city: location.city ? location.city : 'REMOTE',
+      state: location.state ? location.state : 'REMOTE',
+      country: location.country ? location.country : 'REMOTE',
     };
   }
 

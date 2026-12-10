@@ -8,12 +8,13 @@
  * Related: GitHub issue #1872.
  */
 
-import { isInOpenWindow } from './eventTime.js';
+import { isInOpenWindow } from './eventTime.ts';
 
-/**
- * @typedef {{ date: string | Date, checkInReady: boolean }} CheckInEvent
- * Minimum event shape required by the check-in pipeline.
- */
+/** Minimum event shape required by the check-in pipeline. */
+export interface CheckInEvent {
+  date: string | Date;
+  checkInReady: boolean;
+}
 
 /**
  * Filter a list of events down to those whose checkin window is open right now.
@@ -23,11 +24,14 @@ import { isInOpenWindow } from './eventTime.js';
  *   - `isInOpenWindow(event.date, currentTime)` returns true (event starts
  *     within the next 30 minutes).
  *
- * @param {CheckInEvent[]} events - Event documents
- * @param {Date} currentTime - JS Date representing "now"
- * @returns {Promise<CheckInEvent[]>} Subset of `events` that should be opened
+ * @param events - Event documents
+ * @param currentTime - JS Date representing "now"
+ * @returns Subset of `events` that should be opened
  */
-export async function filterEventsInOpenWindow(events, currentTime) {
+export async function filterEventsInOpenWindow<T extends CheckInEvent>(
+  events: T[],
+  currentTime: Date,
+): Promise<T[]> {
   if (!Array.isArray(events) || events.length === 0) {
     return [];
   }

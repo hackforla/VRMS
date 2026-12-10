@@ -66,18 +66,18 @@ if (swaggerDocument) {
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 }
 
-import closeCheckins from './workers/closeCheckins.js';
-import createRecurringEvents from './workers/createRecurringEvents.js';
+import closeCheckins from './workers/closeCheckins.ts';
+import createRecurringEvents from './workers/createRecurringEvents.ts';
 // WORKERS
-import openCheckins from './workers/openCheckins.js';
+import openCheckins from './workers/openCheckins.ts';
 const runOpenCheckinWorker = openCheckins(cron, fetch);
 const runCloseCheckinWorker = closeCheckins(cron, fetch);
 const runCreateRecurringEventsWorker = createRecurringEvents(cron, fetch);
-// import slackbot from './workers/slackbot.js';
+// import slackbot from './workers/slackbot.ts';
 // const runSlackBot = slackbot(fetch);
 
 // Run cleanup expired refresh token(s) on startup
-import { cleanupExpiredTokens } from './workers/tokenCleanup.js';
+import { cleanupExpiredTokens } from './workers/tokenCleanup.ts';
 cleanupExpiredTokens();
 
 // MIDDLEWARE

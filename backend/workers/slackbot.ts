@@ -1,22 +1,31 @@
-export default (fetch) => {
+import type { EventPayload, FetchFn } from './types.ts';
+
+/** GET /api/events populates `project`, so the slackbot reads its name. */
+type PopulatedEvent = Omit<EventPayload, 'project' | 'date'> & {
+  project: { name: string };
+  date: string;
+};
+
+export default (fetch: FetchFn) => {
 
   console.log('Hello from SlackBot');
   const token = process.env.SLACK_TOKEN;
 
-  const headerToSend = process.env.CUSTOM_REQUEST_HEADER;
+  // app.js asserts CUSTOM_REQUEST_HEADER is set before the workers are created.
+  const headerToSend = process.env.CUSTOM_REQUEST_HEADER as string;
 
-  let EVENTS;
+  let EVENTS: PopulatedEvent[] | undefined;
 
   const fetchEvents = async () => {
     try {
-      const { checkIfSameDayLA } = await import('./lib/eventTime.js');
+      const { checkIfSameDayLA } = await import('./lib/eventTime.ts');
 
       const res = await fetch(`http://localhost:${process.env.BACKEND_PORT}/api/events`, {
         headers: {
           'x-customrequired-header': headerToSend,
         },
       });
-      const resJson = await res.json();
+      const resJson = (await res.json()) as PopulatedEvent[];
 
       const today = new Date();
 
@@ -56,7 +65,7 @@ export default (fetch) => {
     }
   };
 
-  async function sendSlackMessage(url) {
+  async function sendSlackMessage(url: string) {
     console.log('Sending...');
 
     await fetch(url, {
