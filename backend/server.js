@@ -1,13 +1,13 @@
 import { fileURLToPath } from 'url';
 import mongoose from 'mongoose';
 
-import './env.bootstrap.js';
+import './env.bootstrap.ts';
 import app from './app.js';
 
-import { Role } from './models/index.js';
+import { Role } from './models/index.ts';
 
 // Load config variables
-import { CONFIG_DB } from './config/index.js';
+import { CONFIG_DB } from './config/index.ts';
 
 // Required convention for mongoose - https://stackoverflow.com/a/51862948/5900471
 mongoose.Promise = global.Promise;

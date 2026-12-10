@@ -17,8 +17,8 @@ import { describe, test, expect, beforeAll, afterEach, afterAll } from 'vitest';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 
-import { RecurringEvent } from '../../models/recurringEvent.model.js';
-import { Event } from '../../models/event.model.js';
+import { RecurringEvent } from '../../models/recurringEvent.model.ts';
+import { Event } from '../../models/event.model.ts';
 import {
   filterTodaysRecurringEvents,
   buildNewEvent,

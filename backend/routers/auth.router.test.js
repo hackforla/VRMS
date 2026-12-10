@@ -1,9 +1,9 @@
-import { describe, it, expect, vi, beforeAll, beforeEach, afterAll, afterEach, test } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, test, vi } from 'vitest';
 
 // Set up mocks for User model and controller
 vi.mock('../controllers/user.controller');
 vi.mock('../controllers/email.controller');
-vi.mock('../models/user.model');
+vi.mock('../models/user.model.ts');
 // Set up mocks for middleware
 vi.mock('../middleware/index.js', () => ({
   Auth: {
@@ -25,7 +25,7 @@ vi.mock('../middleware/auth.middleware.js', () => ({
   authenticateRefreshToken: vi.fn((req, res, next) => next()),
 }));
 // Set up mocks for authApiValidator
-vi.mock('../validators/index.js', () => ({
+vi.mock('../validators/index.ts', () => ({
   authApiValidator: {
     validateCreateUserAPICall: vi.fn((req, res, next) => next()),
     validateSigninUserAPICall: vi.fn((req, res, next) => next()),
@@ -33,22 +33,21 @@ vi.mock('../validators/index.js', () => ({
 }));
 
 // Import User model and controller
-import { User } from '../models/user.model.js';
-const { UserController, EmailController } = await import('../controllers/index.js');
+import { User } from '../models/user.model.ts';
+const { UserController, EmailController } = await import('../controllers/index.ts');
 
 // Import auth router
 import express from 'express';
 import supertest from 'supertest';
 import authRouter from '../routers/auth.router.js';
 const { verifyToken, verifyUser, AuthUtil, Auth } = await import('../middleware/index.js');
-const { authApiValidator } = await import('../validators/index.js');
+const { authApiValidator } = await import('../validators/index.ts');
 
 // Create a new Express application for testing
 const testapp = express();
 testapp.use(express.json());
 testapp.use('/api/auth', authRouter);
 const request = supertest(testapp);
-
 
 describe('Unit tests for auth router', () => {
   afterEach(() => {
@@ -181,5 +180,4 @@ describe('Unit tests for auth router', () => {
       expect(response.text).toBe('Successfully logged out.');
     });
   });
-
 });
