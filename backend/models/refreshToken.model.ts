@@ -43,8 +43,9 @@ const refreshTokenSchema = new mongoose.Schema({
 });
 
 
-// @ts-expect-error the option is misspelled (expireAfterSeconds) and the field is expires_at, so no TTL index is created; kept to leave the index unchanged
-refreshTokenSchema.index({ expires_at: 1 }, { expiresAfterSeconds: 0 });
+// TTL index: with expireAfterSeconds 0, MongoDB removes each token once the
+// time in its expiresAt has passed (its TTL monitor runs about once a minute).
+refreshTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 const RefreshToken = mongoose.model('RefreshToken', refreshTokenSchema);
 
