@@ -241,11 +241,14 @@ const UserController = {
 
     const jsonToken = generateAccessToken(user);
 
-    // The call below passes five arguments to a six-parameter function; the next commit fixes it.
-    const sendMisalignedLoginLink = EmailController.sendLoginLink as unknown as (
-      ...args: unknown[]
-    ) => Promise<void>;
-    sendMisalignedLoginLink(req.body.email, user.name?.firstName, jsonToken, undefined, origin);
+    EmailController.sendLoginLink(
+      req.body.email,
+      req.body.auth_origin,
+      user.name?.firstName,
+      jsonToken,
+      undefined,
+      origin,
+    );
   },
 
   signin: (req: Request, res: Response) => {
