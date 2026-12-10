@@ -3,8 +3,8 @@ import express from 'express';
 const router = express.Router();
 import { App } from '@slack/bolt';
 import cron from 'node-cron';
-import { Event } from '../models/event.model.js';
-import { Project } from '../models/project.model.js';
+import { Event } from '../models/event.model.ts';
+import { Project } from '../models/project.model.ts';
 
 //  https://api.slack.com/web
 

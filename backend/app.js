@@ -81,22 +81,22 @@ import { cleanupExpiredTokens } from './workers/tokenCleanup.js';
 cleanupExpiredTokens();
 
 // MIDDLEWARE
-import errorhandler from './middleware/errorhandler.middleware.js';
+import errorhandler from './middleware/errorhandler.middleware.ts';
 
 //import slackRouter from './routers/slack.router.js';
-import authRouter from './routers/auth.router.js';
+import authRouter from './routers/auth.router.ts';
 import checkInsRouter from './routers/checkIns.router.js';
-import checkUserRouter from './routers/checkUser.router.js';
+import checkUserRouter from './routers/checkUser.router.ts';
 // ROUTES
 import eventsRouter from './routers/events.router.js';
-import grantPermissionRouter from './routers/grantpermission.router.js';
+import featureFlagsRouter from './routers/featureFlags.router.js';
+import grantPermissionRouter from './routers/grantpermission.router.ts';
 import healthCheckRouter from './routers/healthCheck.router.js';
 import projectTeamMembersRouter from './routers/projectTeamMembers.router.js';
 import projectsRouter from './routers/projects.router.js';
 import questionsRouter from './routers/questions.router.js';
 import recurringEventsRouter from './routers/recurringEvents.router.js';
-import featureFlagsRouter from './routers/featureFlags.router.js';
-import usersRouter from './routers/users.router.js';
+import usersRouter from './routers/users.router.ts';
 
 // Check that clients to the API are sending the custom request header on all methods
 // except for ones described in the dontCheckCustomRequestHeaderApis array.

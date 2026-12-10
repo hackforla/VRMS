@@ -21,7 +21,7 @@ async function readJsonBody(response) {
  *
  * @returns on success `{ ok: true, user, auth_origin }`; on failure
  *   `{ ok: false, code, status, message }` where `code` is one of the codes
- *   documented in backend/routers/checkUser.router.js, or NETWORK_ERROR when
+ *   documented in backend/routers/checkUser.router.ts, or NETWORK_ERROR when
  *   the request never reached the server (`status` is then null).
  * @param email user email
  * @param auth_origin auth origin 'LOG_IN' or 'CREATE_ACCOUNT'

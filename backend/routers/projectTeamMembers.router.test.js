@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
-vi.mock('../models/projectTeamMember.model.js');
+vi.mock('../models/projectTeamMember.model.ts');
 
-import { ProjectTeamMember } from '../models/index.js';
+import { ProjectTeamMember } from '../models/index.ts';
 import ProjectTeamRouter from './projectTeamMembers.router.js';
 import express from 'express';
 import supertest from 'supertest';

@@ -1,9 +1,9 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../models/recurringEvent.model.js');
+vi.mock('../models/recurringEvent.model.ts');
 vi.mock('../controllers/recurringEvent.controller.js');
-// recurringEvents.router imports { Auth } from middleware/index.js
-vi.mock('../middleware/index.js', () => ({
+// recurringEvents.router imports { Auth } from middleware/index.ts
+vi.mock('../middleware/index.ts', () => ({
   Auth: {
     verifyCookie: vi.fn((req, res, next) => next()),
   },
@@ -17,11 +17,11 @@ vi.mock('cors', () => ({
   },
 }));
 
-import { RecurringEvent } from '../models/recurringEvent.model.js';
-import { RecurringEventController } from '../controllers/index.js';
-import recurringEventsRouter from './recurringEvents.router.js';
 import express from 'express';
 import supertest from 'supertest';
+import { RecurringEventController } from '../controllers/index.ts';
+import { RecurringEvent } from '../models/recurringEvent.model.ts';
+import recurringEventsRouter from './recurringEvents.router.js';
 
 const testapp = express();
 testapp.use(express.json());

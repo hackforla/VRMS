@@ -1,7 +1,7 @@
 import express from 'express';
 const router = express.Router();
 
-import { Question } from '../models/question.model.js';
+import { Question } from '../models/question.model.ts';
 
 
 // GET /api/questions/

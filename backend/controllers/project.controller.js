@@ -1,4 +1,4 @@
-import { Project, User } from '../models/index.js';
+import { Project, User } from '../models/index.ts';
 import { ObjectId } from 'mongodb';
 
 const ProjectController = {};

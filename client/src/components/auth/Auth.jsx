@@ -8,7 +8,7 @@ import '../../sass/AdminLogin.scss';
 
 /** User-facing copy for every login failure we can distinguish.
  * Keyed by the error codes returned from checkUser; see the contract in
- * backend/routers/checkUser.router.js. Keeping the wording here rather than in
+ * backend/routers/checkUser.router.ts. Keeping the wording here rather than in
  * the API response means NETWORK_ERROR -- which no server can report, because
  * no server answered -- reads like every other message.
  **/
