@@ -4,8 +4,6 @@ import { RefreshToken } from './refreshToken.model.ts';
 
 setupIntegrationDB('refresh-token-model');
 
-// Guards the TTL index that was once declared on a field the schema lacks
-// (expires_at) with a misspelled option, so MongoDB never removed expired tokens.
 describe('RefreshToken indexes', () => {
   test('builds a TTL index that expires each token at its expiresAt', async () => {
     await RefreshToken.init();
