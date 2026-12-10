@@ -1,11 +1,11 @@
-import { describe, it, expect, vi, beforeAll, beforeEach, afterAll, afterEach, test } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, test, vi } from 'vitest';
 
 // Set up mocks for User model and controller
 vi.mock('../controllers/user.controller');
 vi.mock('../controllers/email.controller');
 vi.mock('../models/user.model.ts');
 // Set up mocks for middleware
-vi.mock('../middleware/index.js', () => ({
+vi.mock('../middleware/index.ts', () => ({
   Auth: {
     authUser: vi.fn((req, res, next) => next()),
   },
@@ -20,7 +20,7 @@ vi.mock('../middleware/index.js', () => ({
     isTokenValid: vi.fn((req, res, next) => next()),
   },
 }));
-vi.mock('../middleware/auth.middleware.js', () => ({
+vi.mock('../middleware/auth.middleware.ts', () => ({
   default: {},
   authenticateRefreshToken: vi.fn((req, res, next) => next()),
 }));
@@ -34,13 +34,13 @@ vi.mock('../validators/index.ts', () => ({
 
 // Import User model and controller
 import { User } from '../models/user.model.ts';
-const { UserController, EmailController } = await import('../controllers/index.js');
+const { UserController, EmailController } = await import('../controllers/index.ts');
 
 // Import auth router
 import express from 'express';
 import supertest from 'supertest';
-import authRouter from '../routers/auth.router.js';
-const { verifyToken, verifyUser, AuthUtil, Auth } = await import('../middleware/index.js');
+import authRouter from '../routers/auth.router.ts';
+const { verifyUser, Auth } = await import('../middleware/index.ts');
 const { authApiValidator } = await import('../validators/index.ts');
 
 // Create a new Express application for testing
@@ -48,7 +48,6 @@ const testapp = express();
 testapp.use(express.json());
 testapp.use('/api/auth', authRouter);
 const request = supertest(testapp);
-
 
 describe('Unit tests for auth router', () => {
   afterEach(() => {
@@ -67,14 +66,14 @@ describe('Unit tests for auth router', () => {
 
   describe('CREATE', () => {
     it('should sign up new user with POST /api/auth/signup', async () => {
-      UserController.createUser.mockImplementationOnce((req, res) => {
+      vi.mocked(UserController.createUser).mockImplementationOnce(async (req, res) => {
         res.status(201).send({ message: 'User created successfully' });
       });
 
       const response = await request.post('/api/auth/signup').send({
         name: {
-          firstName: mockUser.firstName,
-          lastName: mockUser.lastName,
+          firstName: mockUser.name.firstName,
+          lastName: mockUser.name.lastName,
         },
         email: mockUser.email.toLowerCase(),
       });
@@ -95,7 +94,7 @@ describe('Unit tests for auth router', () => {
         origin: 'http://localhost:3000',
       };
 
-      UserController.signin.mockImplementation((req, res) => {
+      vi.mocked(UserController.signin).mockImplementation((req, res) => {
         res.cookie('token', cookie, { httpOnly: true });
         res.set('origin', headers.origin);
 
@@ -111,7 +110,7 @@ describe('Unit tests for auth router', () => {
         res.status(200).send('Signin successful');
       });
 
-      EmailController.sendLoginLink.mockImplementation(() => {
+      vi.mocked(EmailController.sendLoginLink).mockImplementation(async () => {
         console.log('Mocked EmailController.sendLoginLink called');
       });
 
@@ -137,8 +136,8 @@ describe('Unit tests for auth router', () => {
     });
 
     it('should verify sign in with POST /api/auth/verify-signin', async () => {
-      UserController.verifySignIn.mockImplementation((req, res) => {
-        res.status(200).send(mockUser);
+      vi.mocked(UserController.verifySignIn).mockImplementation(async (req, res) => {
+        return res.status(200).send(mockUser);
       });
 
       const response = await request.post('/api/auth/verify-signin').send({
@@ -152,8 +151,8 @@ describe('Unit tests for auth router', () => {
     });
 
     it('should verify me with POST /api/auth/me', async () => {
-      UserController.verifyMe.mockImplementation((req, res) => {
-        res.status(200).send(mockUser);
+      vi.mocked(UserController.verifyMe).mockImplementation(async (req, res) => {
+        return res.status(200).send(mockUser);
       });
 
       const response = await request.post('/api/auth/me').send({
@@ -168,9 +167,9 @@ describe('Unit tests for auth router', () => {
 
     it('should log out with POST /api/auth/logout', async () => {
       const token = 'token';
-      UserController.logout.mockImplementation((req, res) => {
+      vi.mocked(UserController.logout).mockImplementation(async (req, res) => {
         res.clearCookie(token);
-        res.status(200).send('Successfully logged out.');
+        return res.status(200).send('Successfully logged out.');
       });
 
       const response = await request.post('/api/auth/logout').set('Cookie', token);
@@ -181,5 +180,4 @@ describe('Unit tests for auth router', () => {
       expect(response.text).toBe('Successfully logged out.');
     });
   });
-
 });

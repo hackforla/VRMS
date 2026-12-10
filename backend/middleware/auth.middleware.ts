@@ -1,14 +1,21 @@
 import crypto from 'crypto';
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { hasAnyRole, hasMinimumRole } from '../../shared/authorizationUtils.ts';
+import type { Role } from '../../shared/roles.ts';
 import { CONFIG_AUTH } from '../config/index.ts';
 import { RefreshToken, User } from '../models/index.ts';
+import type { UserDocument } from '../models/index.ts';
+import type { AccessTokenPayload } from '../types/auth.ts';
 
 const SECRET = CONFIG_AUTH.JWT_SECRET;
 
 // Utility functions
 
-function generateAccessToken(user, auth_origin) {
+function generateAccessToken(
+  user: Pick<UserDocument, '_id' | 'email' | 'accessLevel'>,
+  auth_origin?: string,
+): string {
   return jwt.sign(
     {
       id: user._id,
@@ -22,18 +29,19 @@ function generateAccessToken(user, auth_origin) {
   );
 }
 
-function generateRefreshToken() {
+function generateRefreshToken(): string {
   return crypto.randomBytes(32).toString('hex');
 }
 
-function hashToken(token) {
+function hashToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
-function getClientIp(req) {
+function getClientIp(req: Request) {
   const forwarded = req.headers['x-forwarded-for'];
   if (forwarded) {
-    return forwarded.split(',')[0].trim();
+    // Node joins repeated x-forwarded-for headers into one string; only the type admits an array.
+    return (forwarded as string).split(',')[0].trim();
   }
 
   return (
@@ -41,7 +49,7 @@ function getClientIp(req) {
   );
 }
 
-async function authenticateAccessToken(req, res, next) {
+async function authenticateAccessToken(req: Request, res: Response, next: NextFunction) {
   try {
     let accessToken =
       req.cookies.token || req.headers['x-access-token'] || req.headers['authorization'];
@@ -54,16 +62,17 @@ async function authenticateAccessToken(req, res, next) {
       accessToken = accessToken.slice(7, accessToken.length);
     }
 
-    const decoded = jwt.verify(accessToken, SECRET);
-    req.user = decoded;
+    // Every token this server signs carries an object payload; jwt.verify also types a string.
+    req.user = jwt.verify(accessToken, SECRET) as AccessTokenPayload;
 
     next();
   } catch (error) {
-    if (error.name === 'TokenExpiredError') {
+    const errorName = (error as { name?: string }).name;
+    if (errorName === 'TokenExpiredError') {
       return res.status(401).json({ error: 'Token expired' });
     }
 
-    if (error.name === 'JsonWebTokenError') {
+    if (errorName === 'JsonWebTokenError') {
       return res.status(401).json({ error: 'Invalid token' });
     }
 
@@ -73,7 +82,7 @@ async function authenticateAccessToken(req, res, next) {
 
 const authUser = authenticateAccessToken;
 
-async function authenticateRefreshToken(req, res, next) {
+async function authenticateRefreshToken(req: Request, res: Response, next: NextFunction) {
   try {
     const refreshToken = req.cookies?.refresh_token;
 
@@ -107,7 +116,7 @@ async function authenticateRefreshToken(req, res, next) {
   }
 }
 
-function requireRole(...roles) {
+function requireRole(...roles: Role[]): RequestHandler {
   return (req, res, next) => {
     if (!req.user) {
       return res.status(401).json({ error: 'Authentication required' });
@@ -125,7 +134,7 @@ function requireRole(...roles) {
   };
 }
 
-function requireMinimumRole(role) {
+function requireMinimumRole(role: Role): RequestHandler {
   return (req, res, next) => {
     if (!req.user) {
       return res.status(401).json({ error: 'Authentication required' });
@@ -143,22 +152,23 @@ function requireMinimumRole(role) {
   };
 }
 
-function verifyCookie(req, res, next) {
-  jwt.verify(req.cookies.token, SECRET, (err, decoded) => {
+function verifyCookie(req: Request, res: Response, next: NextFunction) {
+  jwt.verify(req.cookies.token as string, SECRET, (err, decoded) => {
     if (err) {
       return res.sendStatus(401);
     }
-    req.userId = decoded.id;
-    req.role = decoded.accessLevel;
+    const payload = decoded as AccessTokenPayload;
+    req.userId = payload.id;
+    req.role = payload.accessLevel;
 
     next();
   });
 }
 
-function addCookieIfAvailable(req, _res, next) {
-  jwt.verify(req.cookies.token, SECRET, (err, decoded) => {
+function addCookieIfAvailable(req: Request, _res: Response, next: NextFunction) {
+  jwt.verify(req.cookies.token as string, SECRET, (err, decoded) => {
     if (!err) {
-      req.userId = decoded.id;
+      req.userId = (decoded as AccessTokenPayload).id;
     }
     next();
   });

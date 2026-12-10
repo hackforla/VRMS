@@ -7,7 +7,17 @@ import { google } from 'googleapis';
 import fetch from 'node-fetch';
 import { hasMinimumRole } from '../../shared/authorizationUtils.ts';
 import { ROLES } from '../../shared/roles.ts';
-import { authUser } from '../middleware/auth.middleware.js';
+import { authUser } from '../middleware/auth.middleware.ts';
+
+type OAuth2Client = InstanceType<typeof google.auth.OAuth2>;
+type TokenCredentials = Parameters<OAuth2Client['setCredentials']>[0];
+
+// The OAuth client settings read from the GOOGLECREDENTIALS env var and credentials.json.
+interface GoogleClientCredentials {
+  client_secret: string;
+  client_id: string;
+  redirect_uris: string[];
+}
 
 const SCOPES = ['https://www.googleapis.com/auth/drive'];
 
@@ -16,7 +26,9 @@ const githubOrganization = 'testvrms';
 
 // GET /api/grantpermission/googleDrive
 router.post('/googleDrive', async (req, res) => {
-  const credentials = JSON.parse(process.env.GOOGLECREDENTIALS);
+  const credentials = JSON.parse(
+    process.env.GOOGLECREDENTIALS as string,
+  ) as GoogleClientCredentials;
 
   //checks if email and file to change are in req.body
   if (!req.body.email || !req.body.file) {
@@ -32,12 +44,13 @@ router.post('/googleDrive', async (req, res) => {
   //     message: "Error loading client secret file:" + err.message,
   //   });
 
-  const tokenObject = {
+  const tokenObject: TokenCredentials = {
     access_token: process.env.GOOGLE_ACCESS_TOKEN,
     refresh_token: process.env.GOOGLE_REFRESH_TOKEN,
     scope: 'https://www.googleapis.com/auth/drive',
     token_type: 'Bearer',
-    expiry_date: process.env.GOOGLE_EXPIRY_DATE,
+    // The library types this as a number; the env var is a string and stays one, as before.
+    expiry_date: process.env.GOOGLE_EXPIRY_DATE as unknown as number,
   };
   oAuth2Client.setCredentials(tokenObject);
 
@@ -52,7 +65,7 @@ router.post('/googleDrive', async (req, res) => {
       return res.sendStatus(400);
     }
   } catch (err) {
-    console.error(err.message);
+    console.error((err as Error).message);
     return res.sendStatus(500);
   }
 });
@@ -72,7 +85,7 @@ router.post('/gitHub', authUser, async (req, res) => {
   if (hasMinimumRole(req.user, ROLES.ADMIN)) {
     teamSlugs.push(adminTeamSlug);
   }
-  function createSlug(string) {
+  function createSlug(string: string) {
     const slug = string.toLowerCase();
     return slug.split(' ').join('-');
   }
@@ -100,7 +113,12 @@ router.post('/gitHub', authUser, async (req, res) => {
       }),
     );
 
-    const result = {
+    const result: {
+      orgMembershipStatus: string | boolean;
+      teamMembershipStatus: string;
+      publicMembership?: boolean;
+      twoFAenabled?: boolean;
+    } = {
       orgMembershipStatus,
       teamMembershipStatus: 'pending',
     };
@@ -118,14 +136,14 @@ router.post('/gitHub', authUser, async (req, res) => {
 
     return res.status(200).send(result);
   } catch (err) {
-    console.error(err.message);
+    console.error((err as Error).message);
     return res.status(400).send({ message: 'Error occurred while processing request' });
   }
 });
 
 router.post('/', async (req, res) => {
   fs.readFile('credentials.json', async (err, content) => {
-    const credentialsObject = JSON.parse(content);
+    const credentialsObject = JSON.parse(String(content));
     const { client_secret, client_id, redirect_uris } = credentialsObject.web;
     const oAuth2Client = new google.auth.OAuth2(client_id, client_secret, redirect_uris[1]);
 
@@ -134,7 +152,7 @@ router.post('/', async (req, res) => {
       return res.sendStatus(400);
     }
 
-    let token;
+    let token: TokenCredentials | null | undefined;
     let setToken = false;
 
     // if the user did not send a refresh/access token with them in the body request
@@ -149,7 +167,7 @@ router.post('/', async (req, res) => {
           setToken = true;
         }
       } catch (err) {
-        console.error(err.message);
+        console.error((err as Error).message);
         return res.sendStatus(400);
       }
       // if token is already placed into body request
@@ -164,7 +182,9 @@ router.post('/', async (req, res) => {
         const result = await grantPermission(oAuth2Client, req.body.email, req.body.file);
         if (result.success) {
           {
-            const successObject = { message: 'Success!' };
+            const successObject: { message: string; token?: TokenCredentials } = {
+              message: 'Success!',
+            };
             if (setToken) {
               successObject.token = token;
             }
@@ -174,7 +194,7 @@ router.post('/', async (req, res) => {
           return res.sendStatus(400);
         }
       } catch (err) {
-        console.log(err.message);
+        console.log((err as Error).message);
         return res.sendStatus(400);
       }
     } else {
@@ -188,9 +208,9 @@ router.post('/', async (req, res) => {
 
 /**
  * Creates an auth URL that lets the user give permission to VRMS.
- * @param {oAuth2Client} oAuth2Client The OAuth2 client needed to generate an auth url.
+ * @param oAuth2Client The OAuth2 client needed to generate an auth url.
  */
-function sendURL(oAuth2Client) {
+function sendURL(oAuth2Client: OAuth2Client) {
   const authUrl = oAuth2Client.generateAuthUrl({
     access_type: 'offline',
     scope: SCOPES,
@@ -204,8 +224,8 @@ function sendURL(oAuth2Client) {
  * @param {oAuth2Client} oAuth2Client The authorization OAuth2 client needed to create a token object.
  * @param {String} code The code string from the auth URL.
  */
-function sendToken(oAuth2Client, code) {
-  return new Promise((resolve, reject) => {
+function sendToken(oAuth2Client: OAuth2Client, code: string) {
+  return new Promise<{ success: true; token?: TokenCredentials | null }>((resolve, reject) => {
     oAuth2Client.getToken(code, (err, token) => {
       if (err)
         reject({
@@ -225,7 +245,7 @@ function sendToken(oAuth2Client, code) {
  * @returns {Promise} Promise with an object that contains the boolean success to determine
  * what to do in the route. Rejection objects also have a message field.
  */
-function grantPermission(auth, email, fileId) {
+function grantPermission(auth: OAuth2Client, email: string, fileId: string) {
   console.log('GRANT PERMISSIONS');
   var permissions = [
     {
@@ -235,17 +255,18 @@ function grantPermission(auth, email, fileId) {
     },
   ];
 
-  return new Promise((resolve, reject) => {
+  return new Promise<{ success: true }>((resolve, reject) => {
     async.eachSeries(permissions, (permission, permissionCallback) => {
       const drive = google.drive({ version: 'v3', auth });
       drive.permissions.create(
         {
+          // @ts-expect-error googleapis still accepts the legacy resource alias for requestBody, but its types omit it
           resource: permission,
           fileId: fileId,
           fields: 'id',
           emailMessage: 'Hi there! You are receiving this message from the VRMS team. Enjoy!',
         },
-        (err, res) => {
+        (err: Error | null, res?: unknown) => {
           if (err) {
             console.log('PROMISE ERROR', err);
             reject({
@@ -268,7 +289,7 @@ function grantPermission(auth, email, fileId) {
  * Requires authentication to the organization (currently via a token in env file).
  * @param {str} githubHandle
  */
-function checkOrgMembershipStatus(githubHandle) {
+function checkOrgMembershipStatus(githubHandle: string) {
   return fetch(`https://api.github.com/orgs/${githubOrganization}/memberships/${githubHandle}`, {
     method: 'GET',
     headers: {
@@ -294,7 +315,7 @@ function checkOrgMembershipStatus(githubHandle) {
  * API call returns 200 if successfully invited or if already in organization
  * @param {str} githubHandle
  */
-function inviteToOrg(githubHandle) {
+function inviteToOrg(githubHandle: string) {
   return fetch(
     `https://api.github.com/orgs/${githubOrganization}/memberships/${githubHandle}?role=member`,
     {
@@ -314,7 +335,7 @@ function inviteToOrg(githubHandle) {
  * @param {str} githubHandle
  * @param {str} teamSlug
  */
-function addToTeam(githubHandle, teamSlug) {
+function addToTeam(githubHandle: string, teamSlug: string) {
   return fetch(
     `https://api.github.com/orgs/${githubOrganization}/teams/${teamSlug}/memberships/${githubHandle}`,
     {
@@ -329,7 +350,9 @@ function addToTeam(githubHandle, teamSlug) {
       status: res.status,
     }))
     .then((res) => {
-      if (res.result.message === 'Not Found') {
+      // result is a Promise, never the parsed body, so this has always been false and a missing
+      // team surfaces as a non-200 status instead.
+      if ((res.result as unknown as { message?: string }).message === 'Not Found') {
         return 'team not found'; // how can I just throw an error here instead?
       } else {
         console.log(res.status);
@@ -338,19 +361,24 @@ function addToTeam(githubHandle, teamSlug) {
     });
 }
 
-function check2FA(githubHandle) {
+function check2FA(githubHandle: string) {
   return fetch(
     `https://api.github.com/orgs/${githubOrganization}/members?filter=2fa_disabled`,
-  ).then((no2FAMembersArr) => {
+  ).then((response) => {
+    // fetch resolves to a Response, not the member list, so .length is undefined and this has
+    // always returned true.
+    const no2FAMembersArr = response as unknown as unknown[];
     if (no2FAMembersArr.length) {
-      return !no2FAMembersArr.includes((member) => member.login === githubHandle);
+      return !no2FAMembersArr.includes(
+        (member: { login: string }) => member.login === githubHandle,
+      );
     }
 
     return true;
   });
 }
 
-function checkPublicMembership(githubHandle) {
+function checkPublicMembership(githubHandle: string) {
   return fetch(
     `https://api.github.com/orgs/${githubOrganization}/public_members/${githubHandle}`,
   ).then((res) => (res.status === 204 ? true : false));

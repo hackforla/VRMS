@@ -1,12 +1,12 @@
 import express from 'express';
-import { Auth, verifyUser } from '../middleware/index.js';
-import { UserController } from '../controllers/index.js';
+import { UserController } from '../controllers/index.ts';
+import { authenticateRefreshToken } from '../middleware/auth.middleware.ts';
+import { Auth, verifyUser } from '../middleware/index.ts';
 import { authApiValidator } from '../validators/index.ts';
-import { authenticateRefreshToken } from '../middleware/auth.middleware.js';
 
 const router = express.Router();
 
-router.use(function (req, res, next) {
+router.use((req, res, next) => {
   res.header('Access-Control-Allow-Headers', 'x-access-token, Origin, Content-Type, Accept');
   next();
 });

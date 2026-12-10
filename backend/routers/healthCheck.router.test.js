@@ -1,11 +1,11 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../controllers/healthCheck.controller.js');
 
-import healthCheck from './healthCheck.router.js';
-import { HealthCheckController } from '../controllers/index.js';
 import express from 'express';
 import supertest from 'supertest';
+import { HealthCheckController } from '../controllers/index.ts';
+import healthCheck from './healthCheck.router.js';
 
 const testapp = express();
 testapp.use('/api/healthcheck', healthCheck);

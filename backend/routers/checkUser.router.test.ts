@@ -5,7 +5,7 @@ vi.mock('../models/user.model.ts');
 import express from 'express';
 import supertest from 'supertest';
 import { User } from '../models/index.ts';
-import checkUserRouter from './checkUser.router.js';
+import checkUserRouter from './checkUser.router.ts';
 
 const testapp = express();
 testapp.use(express.json());
@@ -44,7 +44,7 @@ describe('Unit tests for checkUser router', () => {
 
   describe('CREATE', () => {
     it('should authenticate user with POST /api/checkuser', async () => {
-      User.findOne.mockResolvedValue(mockUser);
+      vi.mocked(User.findOne).mockResolvedValue(mockUser);
 
       const response = await request
         .post('/api/checkuser')
@@ -56,7 +56,7 @@ describe('Unit tests for checkUser router', () => {
     });
 
     it('should return 404 USER_NOT_FOUND when no account matches the email', async () => {
-      User.findOne.mockResolvedValue(null);
+      vi.mocked(User.findOne).mockResolvedValue(null);
 
       const response = await request
         .post('/api/checkuser')
@@ -67,7 +67,7 @@ describe('Unit tests for checkUser router', () => {
     });
 
     it('should return 500 INTERNAL_SERVER_ERROR when the lookup itself fails', async () => {
-      User.findOne.mockRejectedValue(new Error('connection lost'));
+      vi.mocked(User.findOne).mockRejectedValue(new Error('connection lost'));
 
       const response = await request
         .post('/api/checkuser')
@@ -98,7 +98,7 @@ describe('Unit tests for checkUser router', () => {
 
   describe('READ', () => {
     it('should return a user by id with GET /api/checkuser/:id', async () => {
-      User.findById.mockResolvedValue(mockUser);
+      vi.mocked(User.findById).mockResolvedValue(mockUser);
 
       const response = await request.get(`/api/checkuser/${id}`);
 

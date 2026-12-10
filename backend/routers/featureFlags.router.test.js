@@ -1,8 +1,8 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // Mock Auth.addCookieIfAvailable middleware
 const mockAddCookieIfAvailable = vi.hoisted(() => vi.fn((req, res, next) => next()));
-vi.mock('../middleware/auth.middleware.js', () => ({
+vi.mock('../middleware/auth.middleware.ts', () => ({
   default: {
     addCookieIfAvailable: mockAddCookieIfAvailable,
   },
@@ -10,15 +10,15 @@ vi.mock('../middleware/auth.middleware.js', () => ({
 
 // Mock FeatureFlagsController
 const mockIndex = vi.hoisted(() => vi.fn());
-vi.mock('../controllers/index.js', () => ({
+vi.mock('../controllers/index.ts', () => ({
   FeatureFlagsController: {
     index: mockIndex,
   },
 }));
 
-import featureFlagsRouter from './featureFlags.router.js';
 import express from 'express';
 import supertest from 'supertest';
+import featureFlagsRouter from './featureFlags.router.js';
 
 const testapp = express();
 testapp.use(express.json());
@@ -40,5 +40,4 @@ describe('FeatureFlags router', () => {
     expect(mockAddCookieIfAvailable).toHaveBeenCalled();
     expect(mockIndex).toHaveBeenCalled();
   });
-
 });

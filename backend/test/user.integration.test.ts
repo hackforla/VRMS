@@ -1,12 +1,12 @@
-import { describe, test, expect } from 'vitest';
 import supertest from 'supertest';
+import { describe, expect, test } from 'vitest';
 import app from '../app.js';
-import { setupIntegrationDB } from './setup-test.js';
+import { setupIntegrationDB } from '../setup-test.js';
 
 setupIntegrationDB('api-users');
 
 const request = supertest(app);
-const backendHeaders = process.env.CUSTOM_REQUEST_HEADER;
+const backendHeaders = process.env.CUSTOM_REQUEST_HEADER as string;
 
 const submittedData = {
   name: { firstName: 'test', lastName: 'user' },

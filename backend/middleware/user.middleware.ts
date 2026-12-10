@@ -1,6 +1,7 @@
+import type { NextFunction, Request, Response } from 'express';
 import { User } from '../models/index.ts';
 
-function checkDuplicateEmail(req, res, next) {
+function checkDuplicateEmail(req: Request, res: Response, next: NextFunction) {
   User.findOne({ email: req.body.email }).then((user) => {
     if (user) {
       return res.sendStatus(400);
@@ -9,7 +10,7 @@ function checkDuplicateEmail(req, res, next) {
   });
 }
 
-function isAdminByEmail(req, res, next) {
+function isAdminByEmail(req: Request, res: Response, next: NextFunction) {
   User.findOne({ email: req.body.email }).then((user) => {
     if (!user) {
       return res.sendStatus(400);

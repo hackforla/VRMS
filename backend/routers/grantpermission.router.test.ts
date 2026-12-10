@@ -1,12 +1,19 @@
-import { vi, describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+import type { NextFunction, Request, Response } from 'express';
+import type supertest from 'supertest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
 
 // vi.hoisted — must be available before any vi.mock factory runs
 const mockFetch = vi.hoisted(() => vi.fn());
 
-vi.mock('../middleware/auth.middleware.js', () => ({
-  authUser: vi.fn((req, res, next) => {
-    const levelMap = { member: 'user', admin: 'admin', superadmin: 'super_admin' };
-    req.user = { accessLevel: levelMap[req.body?.accessLevel] || 'user' };
+vi.mock('../middleware/auth.middleware.ts', () => ({
+  authUser: vi.fn((req: Request, _res: Response, next: NextFunction) => {
+    const levelMap: Record<string, string> = {
+      member: 'user',
+      admin: 'admin',
+      superadmin: 'super_admin',
+    };
+    req.user = { id: 'test-user', accessLevel: levelMap[req.body?.accessLevel] || 'user' };
     next();
   }),
 }));
@@ -20,9 +27,9 @@ vi.mock('node-fetch', () => ({ default: mockFetch }));
 vi.mock('fs', () => ({ default: { readFile: vi.fn() } }));
 
 // Module-level references populated in beforeAll via dynamic imports
-let google;
-let fs;
-let request;
+let google: { auth: { OAuth2: Mock }; drive: Mock };
+let fs: { readFile: Mock };
+let request: ReturnType<typeof supertest>;
 
 beforeAll(async () => {
   // vi.resetModules clears the module cache (not the mock registry) so the
@@ -31,12 +38,12 @@ beforeAll(async () => {
 
   // Import everything fresh — router's transitive deps hit the mock registry
   const googleMod = await import('googleapis');
-  google = googleMod.google;
+  google = googleMod.google as unknown as typeof google;
 
   const fsMod = await import('fs');
-  fs = fsMod.default;
+  fs = fsMod.default as unknown as typeof fs;
 
-  const { default: grantPermissionRouter } = await import('./grantpermission.router.js');
+  const { default: grantPermissionRouter } = await import('./grantpermission.router.ts');
   const { default: express } = await import('express');
   const { default: supertest } = await import('supertest');
 
@@ -58,9 +65,7 @@ describe('Unit tests for grantpermission router', () => {
     process.env.GOOGLE_EXPIRY_DATE = '1234567890';
 
     const mockOAuth2Client = { setCredentials: vi.fn() };
-    google.auth.OAuth2.mockImplementation(function () {
-      return mockOAuth2Client;
-    });
+    google.auth.OAuth2.mockImplementation(() => mockOAuth2Client);
   });
 
   afterEach(() => {
@@ -87,9 +92,7 @@ describe('Unit tests for grantpermission router', () => {
         },
       });
 
-      const response = await request
-        .post('/api/grantpermission/googleDrive')
-        .send(mockRequestBody);
+      const response = await request.post('/api/grantpermission/googleDrive').send(mockRequestBody);
 
       expect(response.status).toBe(200);
       expect(response.body).toEqual({ message: 'Success!' });
@@ -110,9 +113,7 @@ describe('Unit tests for grantpermission router', () => {
         },
       });
 
-      const response = await request
-        .post('/api/grantpermission/googleDrive')
-        .send(mockRequestBody);
+      const response = await request.post('/api/grantpermission/googleDrive').send(mockRequestBody);
 
       // grantPermission rejects → outer catch returns 500
       expect(response.status).toBe(500);
@@ -385,9 +386,7 @@ describe('Unit tests for grantpermission router', () => {
 
       expect(response.status).toBe(200);
       // checkPublicMembership calls fetch with only the URL (no options object)
-      expect(mockFetch).toHaveBeenCalledWith(
-        expect.stringContaining('/public_members/publicUser'),
-      );
+      expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining('/public_members/publicUser'));
       expect(response.body.publicMembership).toBe(true);
     });
 
@@ -426,9 +425,7 @@ describe('Unit tests for grantpermission router', () => {
 
       expect(response.status).toBe(200);
       // check2FA calls fetch with only the URL (no options object)
-      expect(mockFetch).toHaveBeenCalledWith(
-        expect.stringContaining('filter=2fa_disabled'),
-      );
+      expect(mockFetch).toHaveBeenCalledWith(expect.stringContaining('filter=2fa_disabled'));
       // Router bug: check2FA never calls res.json() — response object has no .length
       // so the no-2FA array is never parsed; function always returns true
       expect(response.body.twoFAenabled).toBe(true);
@@ -506,26 +503,22 @@ describe('Unit tests for grantpermission router', () => {
     });
 
     it('should return 400 if code is provided but sendToken fails', async () => {
-      fs.readFile.mockImplementation((path, callback) => {
+      fs.readFile.mockImplementation((_path: string, callback: (...args: unknown[]) => void) => {
         callback(null, JSON.stringify(mockCredentials));
       });
 
-      const response = await request
-        .post('/api/grantpermission/')
-        .send({ code: 'invalid_code' });
+      const response = await request.post('/api/grantpermission/').send({ code: 'invalid_code' });
 
       expect(response.status).toBe(400);
     });
 
     it('should return 200 with success message when token is provided and grantPermission succeeds', async () => {
-      fs.readFile.mockImplementation((path, callback) => {
+      fs.readFile.mockImplementation((_path: string, callback: (...args: unknown[]) => void) => {
         callback(null, JSON.stringify(mockCredentials));
       });
 
       const mockOAuth2Client = { setCredentials: vi.fn() };
-      google.auth.OAuth2.mockImplementation(function () {
-        return mockOAuth2Client;
-      });
+      google.auth.OAuth2.mockImplementation(() => mockOAuth2Client);
 
       google.drive.mockReturnValue({
         permissions: {
@@ -550,16 +543,16 @@ describe('Unit tests for grantpermission router', () => {
     });
 
     it('should return 200 with auth URL if neither token nor code is provided', async () => {
-      fs.readFile.mockImplementation((path, callback) => {
+      fs.readFile.mockImplementation((_path: string, callback: (...args: unknown[]) => void) => {
         callback(null, JSON.stringify(mockCredentials));
       });
 
       const mockOAuth2Client = {
-        generateAuthUrl: vi.fn().mockReturnValue('https://accounts.google.com/o/oauth2/auth?test=url'),
+        generateAuthUrl: vi
+          .fn()
+          .mockReturnValue('https://accounts.google.com/o/oauth2/auth?test=url'),
       };
-      google.auth.OAuth2.mockImplementation(function () {
-        return mockOAuth2Client;
-      });
+      google.auth.OAuth2.mockImplementation(() => mockOAuth2Client);
 
       const response = await request
         .post('/api/grantpermission/')
@@ -569,14 +562,12 @@ describe('Unit tests for grantpermission router', () => {
     });
 
     it('should set OAuth2 credentials when token is provided', async () => {
-      fs.readFile.mockImplementation((path, callback) => {
+      fs.readFile.mockImplementation((_path: string, callback: (...args: unknown[]) => void) => {
         callback(null, JSON.stringify(mockCredentials));
       });
 
       const mockOAuth2Client = { setCredentials: vi.fn() };
-      google.auth.OAuth2.mockImplementation(function () {
-        return mockOAuth2Client;
-      });
+      google.auth.OAuth2.mockImplementation(() => mockOAuth2Client);
 
       google.drive.mockReturnValue({
         permissions: {
@@ -597,16 +588,16 @@ describe('Unit tests for grantpermission router', () => {
     });
 
     it('should return auth URL from sendURL when no token or code provided', async () => {
-      fs.readFile.mockImplementation((path, callback) => {
+      fs.readFile.mockImplementation((_path: string, callback: (...args: unknown[]) => void) => {
         callback(null, JSON.stringify(mockCredentials));
       });
 
       const mockOAuth2Client = {
-        generateAuthUrl: vi.fn().mockReturnValue('https://accounts.google.com/o/oauth2/auth?test=url'),
+        generateAuthUrl: vi
+          .fn()
+          .mockReturnValue('https://accounts.google.com/o/oauth2/auth?test=url'),
       };
-      google.auth.OAuth2.mockImplementation(function () {
-        return mockOAuth2Client;
-      });
+      google.auth.OAuth2.mockImplementation(() => mockOAuth2Client);
 
       const response = await request.post('/api/grantpermission/').send({});
 
@@ -616,14 +607,12 @@ describe('Unit tests for grantpermission router', () => {
     });
 
     it('should handle grantPermission failure and return 400', async () => {
-      fs.readFile.mockImplementation((path, callback) => {
+      fs.readFile.mockImplementation((_path: string, callback: (...args: unknown[]) => void) => {
         callback(null, JSON.stringify(mockCredentials));
       });
 
       const mockOAuth2Client = { setCredentials: vi.fn() };
-      google.auth.OAuth2.mockImplementation(function () {
-        return mockOAuth2Client;
-      });
+      google.auth.OAuth2.mockImplementation(() => mockOAuth2Client);
 
       google.drive.mockReturnValue({
         permissions: {
@@ -646,14 +635,12 @@ describe('Unit tests for grantpermission router', () => {
     });
 
     it('should return 200 with message when token is pre-existing (setToken=false)', async () => {
-      fs.readFile.mockImplementation((path, callback) => {
+      fs.readFile.mockImplementation((_path: string, callback: (...args: unknown[]) => void) => {
         callback(null, JSON.stringify(mockCredentials));
       });
 
       const mockOAuth2Client = { setCredentials: vi.fn() };
-      google.auth.OAuth2.mockImplementation(function () {
-        return mockOAuth2Client;
-      });
+      google.auth.OAuth2.mockImplementation(() => mockOAuth2Client);
 
       google.drive.mockReturnValue({
         permissions: {

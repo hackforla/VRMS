@@ -1,9 +1,20 @@
-import { describe, test, expect, vi, beforeEach } from 'vitest';
+import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
-import { addCookieIfAvailable } from './auth.middleware.js';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import type { Mock } from 'vitest';
+import { addCookieIfAvailable } from './auth.middleware.ts';
 
 describe('addCookieIfAvailable', () => {
-  let req, res, next;
+  let req: { cookies: Record<string, string>; userId?: string };
+  let res: { status: Mock; json: Mock; sendStatus: Mock; send: Mock };
+  let next: Mock;
+
+  const callMiddleware = () =>
+    addCookieIfAvailable(
+      req as unknown as Request,
+      res as unknown as Response,
+      next as unknown as NextFunction,
+    );
 
   beforeEach(() => {
     req = {
@@ -23,7 +34,7 @@ describe('addCookieIfAvailable', () => {
     const token = jwt.sign({ id: 'user-abc', email: 'test@test.com' }, secret);
     req.cookies.token = token;
 
-    addCookieIfAvailable(req, res, next);
+    callMiddleware();
 
     // jwt.verify is async via callback, so we need to wait
     // The callback is synchronous in this context though
@@ -34,7 +45,7 @@ describe('addCookieIfAvailable', () => {
   test('calls next() without setting req.userId when no cookie present', () => {
     req.cookies = {};
 
-    addCookieIfAvailable(req, res, next);
+    callMiddleware();
 
     expect(next).toHaveBeenCalled();
     expect(req.userId).toBeUndefined();
@@ -43,7 +54,7 @@ describe('addCookieIfAvailable', () => {
   test('calls next() without setting req.userId when JWT is invalid', () => {
     req.cookies.token = 'invalid-token-value';
 
-    addCookieIfAvailable(req, res, next);
+    callMiddleware();
 
     expect(next).toHaveBeenCalled();
     expect(req.userId).toBeUndefined();
@@ -52,7 +63,7 @@ describe('addCookieIfAvailable', () => {
   test('never sends a response (non-blocking middleware)', () => {
     req.cookies.token = 'invalid-token-value';
 
-    addCookieIfAvailable(req, res, next);
+    callMiddleware();
 
     expect(res.status).not.toHaveBeenCalled();
     expect(res.json).not.toHaveBeenCalled();
