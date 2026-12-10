@@ -1,7 +1,7 @@
 import express from 'express';
 const router = express.Router();
 
-import { Event } from '../models/event.model.js';
+import { Event } from '../models/event.model.ts';
 import { EventController } from '../controllers/index.js';
 
 // The root is /api/events

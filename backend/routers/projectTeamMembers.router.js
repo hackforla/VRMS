@@ -1,7 +1,7 @@
 import express from 'express';
 const router = express.Router();
 
-import { ProjectTeamMember } from '../models/projectTeamMember.model.js';
+import { ProjectTeamMember } from '../models/projectTeamMember.model.ts';
 
 // GET /api/projectteammembers/
 router.get('/', (req, res) => {

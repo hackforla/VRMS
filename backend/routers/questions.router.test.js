@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
-vi.mock('../models/question.model.js');
+vi.mock('../models/question.model.ts');
 
-import { Question } from '../models/index.js';
+import { Question } from '../models/index.ts';
 import questionsRouter from './questions.router.js';
 import express from 'express';
 import supertest from 'supertest';

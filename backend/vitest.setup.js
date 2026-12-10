@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 
-import './env.bootstrap.js';
+import './env.bootstrap.ts';
 
 // TODO: Refactor worker routes. These are setup to run cron jobs every time the app
 // is instantiated. These break any integration tests.

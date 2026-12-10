@@ -1,4 +1,4 @@
-import { RefreshToken } from '../models/index.js';
+import { RefreshToken } from '../models/index.ts';
 
 async function cleanupExpiredTokens() {
   try {

@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 
 mongoose.Promise = global.Promise;
 
-const eventSchema = mongoose.Schema({
+const eventSchema = new mongoose.Schema({
     name: { type: String },
     location: {                                         // should we include address here?
         city: { type: String },
@@ -30,20 +30,20 @@ const eventSchema = mongoose.Schema({
     recurringEventLink: {                               // only populated if this event was created from a RecurringEvent
         recurringEventId: { type: String }
     }
-});
-
-eventSchema.methods.serialize = function() {
+}, {
+  methods: {
+    serialize() {
     return {
         id: this._id,
         name: this.name,
         location: {
-            city: this.location.city,
-            state: this.location.state,
-            country: this.location.country
+            city: this.location?.city,
+            state: this.location?.state,
+            country: this.location?.country
         },
         hacknight: this.hacknight,
         eventType: this.eventType,
-        description: this.eventDescription,
+        description: this.description,
         project: this.project,
         date: this.date,
         startTime: this.startTime,
@@ -53,17 +53,23 @@ eventSchema.methods.serialize = function() {
         checkInReady: this.checkInReady,
         videoConferenceLink: this.videoConferenceLink,
         owner: {
-            ownerId: this.owner.ownerId
+            ownerId: this.owner?.ownerId
         },
         recurringEventLink: {
-            recurringEventId: this.recurringEventLink.recurringEventId
+            recurringEventId: this.recurringEventLink?.recurringEventId
         }
     };
-};
+    },
+  },
+});
+
 
 const Event = mongoose.model('Event', eventSchema);
 
+type EventDocument = InstanceType<typeof Event>;
+
 export { Event };
+export type { EventDocument };
 
 
 

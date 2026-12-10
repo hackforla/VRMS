@@ -7,4 +7,7 @@ const Role = mongoose.model(
   })
 );
 
+type RoleDocument = InstanceType<typeof Role>;
+
 export { Role };
+export type { RoleDocument };

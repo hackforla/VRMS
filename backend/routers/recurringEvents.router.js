@@ -2,7 +2,7 @@ import express from 'express';
 const router = express.Router();
 import cors from 'cors';
 
-import { RecurringEvent } from '../models/recurringEvent.model.js';
+import { RecurringEvent } from '../models/recurringEvent.model.ts';
 import { RecurringEventController } from '../controllers/index.js';
 import { Auth } from '../middleware/index.js';
 
