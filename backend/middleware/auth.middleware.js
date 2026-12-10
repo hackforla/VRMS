@@ -1,8 +1,8 @@
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
-import { hasAnyRole, hasMinimumRole } from '../../shared/authorizationUtils.js';
-import { CONFIG_AUTH } from '../config/index.js';
-import { RefreshToken, User } from '../models/index.js';
+import { hasAnyRole, hasMinimumRole } from '../../shared/authorizationUtils.ts';
+import { CONFIG_AUTH } from '../config/index.ts';
+import { RefreshToken, User } from '../models/index.ts';
 
 const SECRET = CONFIG_AUTH.JWT_SECRET;
 

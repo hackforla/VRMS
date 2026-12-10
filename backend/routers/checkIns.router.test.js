@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
-vi.mock('../models/checkIn.model.js');
+vi.mock('../models/checkIn.model.ts');
 
-import { CheckIn } from '../models/index.js';
+import { CheckIn } from '../models/index.ts';
 import checkInsRouter from './checkIns.router.js';
 import express from 'express';
 import supertest from 'supertest';

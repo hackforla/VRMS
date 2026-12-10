@@ -9,14 +9,15 @@
     "checkJs": false,
     "strict": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "isolatedModules": true,
     "esModuleInterop": true,
     "resolveJsonModule": true,
     "skipLibCheck": true,
-    "types": ["vite/client"],
+    "types": ["vite/client", "vite-plugin-svgr/client"],
     "paths": {
       "@shared/*": ["../shared/*"]
     }
   },
-  "include": ["src", "vite.config.mjs", "../shared"]
+  "include": ["src", "vite.config.ts", "../shared"]
 }

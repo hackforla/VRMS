@@ -1,7 +1,7 @@
 import express from 'express';
 const router = express.Router();
 
-import { User } from '../models/user.model.js';
+import { User } from '../models/user.model.ts';
 
 // TODO: Refactor checkuser and test. Consider moving to auth.
 
@@ -20,7 +20,7 @@ import { User } from '../models/user.model.js';
  *   500 INTERNAL_SERVER_ERROR - database or internal failure; a retry may succeed
  *
  * A server that is unreachable produces no status code at all, so the client
- * classifies that case itself (NETWORK_ERROR in user.service.js).
+ * classifies that case itself (NETWORK_ERROR in user.service.ts).
  */
 
 // POST /api/checkuser/
