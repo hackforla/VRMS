@@ -55,6 +55,7 @@ describe('Unit testing for project team members router', () => {
         populate: vi.fn((path) => {
           if (path !== 'userId') throw new Error('Incorrect populate path');
           return {
+            // biome-ignore lint/suspicious/noThenProperty: the router calls .then on the query, so the mock must be thenable
             then: (callBack: (docs: unknown) => unknown) => callBack(mockMembers),
           };
         }),
@@ -75,6 +76,7 @@ describe('Unit testing for project team members router', () => {
         populate: vi.fn((path) => {
           if (path !== 'userId') throw new Error('Incorrect populate path');
           return {
+            // biome-ignore lint/suspicious/noThenProperty: the router calls .then on the query, so the mock must be thenable
             then: (callBack: (docs: unknown) => unknown) => callBack(mockMember),
           };
         }),
@@ -97,6 +99,7 @@ describe('Unit testing for project team members router', () => {
         populate: vi.fn((path) => {
           if (path !== 'userId') throw new Error('Incorrect populate path');
           return {
+            // biome-ignore lint/suspicious/noThenProperty: the router calls .then on the query, so the mock must be thenable
             then: (callBack: (docs: unknown) => unknown) => callBack(mockMember),
           };
         }),
@@ -121,6 +124,7 @@ describe('Unit testing for project team members router', () => {
             populate: vi.fn().mockImplementationOnce((path) => {
               if (path !== 'projectId') throw new Error('Incorrect second populate path');
               return {
+                // biome-ignore lint/suspicious/noThenProperty: the router calls .then on the query, so the mock must be thenable
                 then: (callback: (docs: unknown) => unknown) => callback(mockMember),
               };
             }),
@@ -147,6 +151,7 @@ describe('Unit testing for project team members router', () => {
             populate: vi.fn().mockImplementationOnce((path) => {
               if (path !== 'projectId') throw new Error('Incorrect second populate path');
               return {
+                // biome-ignore lint/suspicious/noThenProperty: the router calls .then on the query, so the mock must be thenable
                 then: (callback: (docs: unknown) => unknown) => callback(mockMember),
               };
             }),

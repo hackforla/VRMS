@@ -138,6 +138,7 @@ describe('Unit Tests for events.router.ts', () => {
       ];
       mockOf(Event.find).mockImplementationOnce(() => ({
         populate: vi.fn().mockReturnThis(),
+        // biome-ignore lint/suspicious/noThenProperty: the router calls .then on the query, so the mock must be thenable
         then: vi.fn((callback) => Promise.resolve(callback(mockEventsForProject))),
         catch: vi.fn(),
       }));
@@ -152,6 +153,7 @@ describe('Unit Tests for events.router.ts', () => {
       const mockError = new Error('Simulated database error for next event by project');
       mockOf(Event.find).mockImplementationOnce(() => ({
         populate: vi.fn().mockReturnThis(),
+        // biome-ignore lint/suspicious/noThenProperty: the router calls .then on the query, so the mock must be thenable
         then: vi.fn(() => Promise.reject(mockError)),
         catch: vi.fn((callback) => Promise.resolve(callback(mockError))),
       }));

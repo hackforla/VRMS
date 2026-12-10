@@ -122,7 +122,7 @@ ProjectController.bulkUpdateManagedByUsers = async (req: Request, res: Response)
   const { bulkOps } = req.body;
 
   // Convert string IDs to ObjectId in bulkOps
-  bulkOps.forEach((op: any) => {
+  for (const op of bulkOps) {
     if (op?.updateOne?.filter._id) {
       op.updateOne.filter._id = new ObjectId(op.updateOne.filter._id);
     }
@@ -135,7 +135,7 @@ ProjectController.bulkUpdateManagedByUsers = async (req: Request, res: Response)
         update.$pull.managedByUsers = new ObjectId(update.$pull.managedByUsers);
       }
     }
-  });
+  }
 
   try {
     const result = await Project.bulkWrite(bulkOps);

@@ -11,6 +11,11 @@ import { Project } from '../models/project.model.ts';
 
 let app: App | null = null;
 
+function slackApp(): App {
+  if (!app) throw new Error('Slack app is not running');
+  return app;
+}
+
 if (process.env.NODE_ENV !== 'test') {
   app = new App({
     token: process.env.SLACK_BOT_TOKEN,
@@ -24,7 +29,7 @@ if (process.env.NODE_ENV !== 'test') {
 // TODO: Refactor this server out of the router. This server instance is breaking the tests.
 if (process.env.NODE_ENV !== 'test') {
   (async () => {
-    await app!.start(4050);
+    await slackApp().start(4050);
     console.log('Connected to Slack');
   })();
 }
@@ -44,7 +49,7 @@ router.post('/postMeeting/:id', (req, res) => {
 async function findConversation(name: string) {
   let conversationId: string | undefined;
   try {
-    const result = await app!.client.conversations.list({
+    const result = await slackApp().client.conversations.list({
       token: process.env.SLACK_BOT_TOKEN,
     });
 
@@ -63,7 +68,7 @@ async function findConversation(name: string) {
 
 async function publishMessage(_id?: string, _text?: string) {
   try {
-    const result = await app!.client.chat.postMessage({
+    const result = await slackApp().client.chat.postMessage({
       token: process.env.SLACK_BOT_TOKEN,
       channel: process.env.SLACK_CHANNEL_ID as string,
       text: 'Slack Message Publish',
@@ -77,10 +82,11 @@ async function publishMessage(_id?: string, _text?: string) {
 
 async function publishMessage1(id?: string, text?: string) {
   try {
-    const result = await app!.client.chat.postMessage({
+    const result = await slackApp().client.chat.postMessage({
       token: process.env.SLACK_BOT_TOKEN,
-      channel: id!,
-      text: text!,
+      // postMeeting calls this without a channel or text, so both are undefined there.
+      channel: id as string,
+      text: text as string,
     });
 
     console.log(result);
@@ -104,9 +110,9 @@ async function findEvent(_req: Request, res: Response) {
 async function findProject(_req: Request, res: Response) {
   Project.find({})
     .then((project) => {
-      project.forEach((cur) => {
+      for (const cur of project) {
         console.log('PROJECT', cur.name);
-      });
+      }
       return res.status(200).send(project);
     })
     .catch((err) => {

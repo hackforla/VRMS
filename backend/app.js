@@ -1,6 +1,6 @@
 // app.js - Entry point for our application
 
-import { createRequire } from 'module';
+import { createRequire } from 'node:module';
 import cookieParser from 'cookie-parser';
 // Load in all of our node modules. Their uses are explained below as they are called.
 import express from 'express';

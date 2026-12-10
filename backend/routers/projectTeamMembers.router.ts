@@ -37,9 +37,8 @@ router.get('/project/:id/:userId', (req, res) => {
     .then((teamMember) => {
       if (!teamMember || teamMember.length === 0) {
         return res.sendStatus(400);
-      } else {
-        return res.status(200).send(teamMember);
       }
+      return res.status(200).send(teamMember);
     })
     .catch((err) => {
       console.log(err);

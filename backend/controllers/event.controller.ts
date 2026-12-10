@@ -42,10 +42,9 @@ EventController.create = async (req: Request, res: Response) => {
     if (Array.isArray(body)) {
       const events = await Event.insertMany(body);
       return res.status(201).send(events);
-    } else {
-      const event = await Event.create(body);
-      return res.status(201).send(event);
     }
+    const event = await Event.create(body);
+    return res.status(201).send(event);
   } catch (err) {
     console.error('[event.controller]', err);
     return res.sendStatus(400);
@@ -77,11 +76,10 @@ EventController.update = async (req: Request, res: Response) => {
       }));
       const events = await Event.bulkWrite(ops);
       return res.status(200).send(events);
-    } else {
-      const { EventId } = req.params;
-      const event = await Event.findByIdAndUpdate(EventId, req.body);
-      return res.status(200).send(event);
     }
+    const { EventId } = req.params;
+    const event = await Event.findByIdAndUpdate(EventId, req.body);
+    return res.status(200).send(event);
   } catch (err) {
     console.error('[event.controller]', err);
     return res.sendStatus(400);
