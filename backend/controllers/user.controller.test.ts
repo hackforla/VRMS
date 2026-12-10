@@ -39,8 +39,7 @@ describe('createUser', () => {
     vi.clearAllMocks();
   });
 
-  // sendLoginLink(email, auth_origin, userName, authToken, cookie, origin): the signup link
-  // email was built from arguments shifted one place, so the user name landed in auth_origin.
+  // sendLoginLink takes (email, auth_origin, userName, authToken, cookie, origin).
   it('passes the email, auth_origin, first name, token and origin to sendLoginLink in order', async () => {
     const req = {
       body: {
@@ -73,8 +72,7 @@ describe('verifySignIn', () => {
     vi.clearAllMocks();
   });
 
-  // The client schedules its token refresh from expiresAt (client/src/context/authContext.jsx);
-  // the response used to carry NaN, which JSON turns into null.
+  // expiresAt is the access token's exp claim in milliseconds, a number the JSON body can carry.
   it('responds with the new access token expiry in milliseconds', async () => {
     const user = { _id: 'user-1', email: 'ada@example.com', accessLevel: 'user' };
     vi.mocked(User.findById).mockResolvedValue(user as never);
@@ -95,5 +93,15 @@ describe('verifySignIn', () => {
     const sent = res.send.mock.calls[0][0] as { expiresAt: number };
     expect(sent.expiresAt).toBe(exp * 1000);
     expect(sent.expiresAt).toBeGreaterThan(before);
+  });
+
+  it('answers 403 when no token header is sent', async () => {
+    const req = { headers: {}, cookies: { token: 'cookie-token' } } as unknown as Request;
+    const res = mockResponse();
+
+    await UserController.verifySignIn(req, res as unknown as Response);
+
+    expect(res.sendStatus).toHaveBeenCalledWith(403);
+    expect(User.findById).not.toHaveBeenCalled();
   });
 });

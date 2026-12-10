@@ -279,7 +279,12 @@ const UserController = {
   },
 
   verifySignIn: async (req: Request, res: Response) => {
-    let token = (req.headers['x-access-token'] || req.headers['authorization']) as string;
+    const header = req.headers['x-access-token'] || req.headers['authorization'];
+    // authUser also accepts the token cookie, so a request can get here with no header at all.
+    if (typeof header !== 'string') {
+      return res.sendStatus(403);
+    }
+    let token = header;
     if (token.startsWith('Bearer ')) {
       // Remove Bearer from string
       token = token.slice(7, token.length);
