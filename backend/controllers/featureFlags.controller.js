@@ -1,4 +1,4 @@
-import { getAllFlags } from '../services/featureFlags.service.js';
+import { getAllFlags } from '../services/featureFlags.service.ts';
 
 const expectedHeader = process.env.CUSTOM_REQUEST_HEADER;
 

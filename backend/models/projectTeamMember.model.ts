@@ -14,7 +14,7 @@ ProjectTeamMember:
 Idea for the future: numberGithubContributions (pull this from github?)
 */
 
-const projectTeamMemberSchema = mongoose.Schema({
+const projectTeamMemberSchema = new mongoose.Schema({
     userId: { type: String },                       // id of the user
     projectId: { type: String },                    // id of the project
     teamMemberStatus: { type: String },             // Active or Inactive
@@ -26,8 +26,9 @@ const projectTeamMemberSchema = mongoose.Schema({
     githubPermissionLevel: { type: String },        // Write, Triage, Read, Maintainer, or Admin; pull from Github API?
     onProjectGithub: { type: Boolean, default: false },              // added to the project team on github? pull from github api?
     onProjectGoogleDrive: { type: Boolean, default: false}          // added to the project team's google drive folder?
-});
-projectTeamMemberSchema.methods.serialize = function() {
+}, {
+  methods: {
+    serialize() {
     return {
         id: this._id,
         userId: this.userId,
@@ -42,8 +43,13 @@ projectTeamMemberSchema.methods.serialize = function() {
         onProjectGithub: this.onProjectGithub,
         onProjectGoogleDrive: this.onProjectGoogleDrive
     };
-};
+    },
+  },
+});
 
 const ProjectTeamMember = mongoose.model('ProjectTeamMember', projectTeamMemberSchema);
 
+type ProjectTeamMemberDocument = InstanceType<typeof ProjectTeamMember>;
+
 export { ProjectTeamMember };
+export type { ProjectTeamMemberDocument };

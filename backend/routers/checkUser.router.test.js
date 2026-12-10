@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../models/user.model.js');
+vi.mock('../models/user.model.ts');
 
 import express from 'express';
 import supertest from 'supertest';
-import { User } from '../models/index.js';
+import { User } from '../models/index.ts';
 import checkUserRouter from './checkUser.router.js';
 
 const testapp = express();

@@ -1,4 +1,4 @@
-import { RecurringEvent } from '../models/index.js';
+import { RecurringEvent } from '../models/index.ts';
 const expectedHeader = process.env.CUSTOM_REQUEST_HEADER;
 
 const RecurringEventController = {};

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterAll, afterEach, test } from 'vitest';
 import mongoose from 'mongoose';
-import { User } from './user.model.js';
+import { User } from './user.model.ts';
 import { setupIntegrationDB } from '../setup-test.js';
 
 setupIntegrationDB('user-model');
@@ -30,9 +30,9 @@ describe('User Model - Create and Read', () => {
 
     await User.create(submittedData);
     const savedData = await User.findOne({ email: submittedData.email });
-    expect(savedData.name.firstName).toBe(submittedData.name.firstName);
-    expect(savedData.currentRole).toBe(submittedData.currentRole);
-    expect(savedData.desiredJobTitle).toBe(submittedData.desiredJobTitle);
+    expect(savedData?.name?.firstName).toBe(submittedData.name.firstName);
+    expect(savedData?.currentRole).toBe(submittedData.currentRole);
+    expect(savedData?.desiredJobTitle).toBe(submittedData.desiredJobTitle);
   });
 
   test('Create a simple user', async () => {
@@ -46,8 +46,8 @@ describe('User Model - Create and Read', () => {
 
     await User.create(submittedData);
     const savedData = await User.findOne({ email: submittedData.email });
-    expect(savedData.name.firstName).toBe(submittedData.name.firstName);
-    expect(savedData.email).toBe(submittedData.email);
+    expect(savedData?.name?.firstName).toBe(submittedData.name.firstName);
+    expect(savedData?.email).toBe(submittedData.email);
   });
 });
 

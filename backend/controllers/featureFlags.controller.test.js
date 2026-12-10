@@ -6,10 +6,10 @@ vi.hoisted(() => {
   process.env.CUSTOM_REQUEST_HEADER ??= 'test-header-value';
 });
 
-vi.mock('../services/featureFlags.service.js');
+vi.mock('../services/featureFlags.service.ts');
 
 import FeatureFlagsController from './featureFlags.controller.js';
-import { getAllFlags } from '../services/featureFlags.service.js';
+import { getAllFlags } from '../services/featureFlags.service.ts';
 
 describe('FeatureFlagsController.index', () => {
   let req, res;

@@ -3,7 +3,7 @@ const router = express.Router();
 
 import { Auth } from '../middleware/index.js';
 import { UserController } from '../controllers/index.js';
-import { ROLES } from '../../shared/roles.js';
+import { ROLES } from '../../shared/roles.ts';
 
 // The base is /api/users
 router.get('/', UserController.user_list);

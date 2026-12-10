@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 
 mongoose.Promise = global.Promise;
 
-const recurringEventSchema = mongoose.Schema({
+const recurringEventSchema = new mongoose.Schema({
     name: { type: String },
     location: {                                         // should we include address here?
         city: { type: String },
@@ -28,21 +28,21 @@ const recurringEventSchema = mongoose.Schema({
     owner: {
         ownerId: { type: String, default: '123456' }    // id of user who created event
     }
-});
-
-recurringEventSchema.methods.serialize = function() {
+}, {
+  methods: {
+    serialize() {
     return {
         id: this._id,
         name: this.name,
         location: {
-            city: this.location.city,
-            state: this.location.state,
-            country: this.location.country
+            city: this.location?.city,
+            state: this.location?.state,
+            country: this.location?.country
         },
         hacknight: [this.hacknight],
         brigade: this.brigade,
         eventType: this.eventType,
-        description: this.eventDescription,
+        description: this.description,
         project: this.project,
         date: this.date,
         startTime: this.startTime,
@@ -52,14 +52,20 @@ recurringEventSchema.methods.serialize = function() {
         checkInReady: this.checkInReady,
         videoConferenceLink: this.videoConferenceLink,
         owner: {
-            ownerId: this.owner.ownerId
+            ownerId: this.owner?.ownerId
         }
     };
-};
+    },
+  },
+});
+
 
 const RecurringEvent = mongoose.model('RecurringEvent', recurringEventSchema);
 
+type RecurringEventDocument = InstanceType<typeof RecurringEvent>;
+
 export { RecurringEvent };
+export type { RecurringEventDocument };
 
 
 
