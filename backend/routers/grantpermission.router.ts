@@ -26,9 +26,14 @@ const githubOrganization = 'testvrms';
 
 // GET /api/grantpermission/googleDrive
 router.post('/googleDrive', async (req, res) => {
-  const credentials = JSON.parse(
-    process.env.GOOGLECREDENTIALS as string,
-  ) as GoogleClientCredentials;
+  let credentials: GoogleClientCredentials;
+  try {
+    credentials = JSON.parse(process.env.GOOGLECREDENTIALS as string);
+  } catch (err) {
+    // Unset or malformed GOOGLECREDENTIALS; an unhandled throw here would stop the API process.
+    console.error((err as Error).message);
+    return res.sendStatus(500);
+  }
 
   //checks if email and file to change are in req.body
   if (!req.body.email || !req.body.file) {

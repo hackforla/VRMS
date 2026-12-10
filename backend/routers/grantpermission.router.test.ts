@@ -106,6 +106,15 @@ describe('Unit tests for grantpermission router', () => {
       );
     });
 
+    it('should return 500 if GOOGLECREDENTIALS is not set', async () => {
+      delete process.env.GOOGLECREDENTIALS;
+
+      const response = await request.post('/api/grantpermission/googleDrive').send(mockRequestBody);
+
+      expect(response.status).toBe(500);
+      expect(google.auth.OAuth2).not.toHaveBeenCalled();
+    });
+
     it('should return 500 if Drive API returns an error', async () => {
       google.drive.mockReturnValue({
         permissions: {
