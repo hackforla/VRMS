@@ -1,6 +1,7 @@
-import { describe, it, expect, vi, beforeAll, beforeEach, afterAll, afterEach, test } from 'vitest';
 import express from 'express';
 import supertest from 'supertest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, test, vi } from 'vitest';
+import { mockOf } from '../test/mockOf.ts';
 
 // Mock the Mongoose Event model
 vi.mock('../models/event.model.ts', () => ({
@@ -21,9 +22,9 @@ vi.mock('../controllers', () => ({
   },
 }));
 
-const { EventController } = await import('../controllers/index.js');
+const { EventController } = await import('../controllers/index.ts');
 
-import eventsRouter from './events.router.js';
+import eventsRouter from './events.router.ts';
 const testapp = express();
 testapp.use(express.json());
 testapp.use(express.urlencoded({ extended: false }));
@@ -47,12 +48,14 @@ describe('Unit Tests for events.router.js', () => {
 
   describe('GET /api/events (event_list)', () => {
     it('should call EventController.event_list and return a list of events', async () => {
-      EventController.event_list.mockImplementationOnce((req, res) =>
+      mockOf(EventController.event_list).mockImplementationOnce((req, res) =>
         res.status(200).send([mockEvent]),
       );
       const response = await request.get('/api/events');
       expect(EventController.event_list).toHaveBeenCalledWith(
-        expect.anything(), expect.anything(), expect.anything(),
+        expect.anything(),
+        expect.anything(),
+        expect.anything(),
       );
       expect(response.status).toBe(200);
       expect(response.body).toEqual([mockEvent]);
@@ -61,11 +64,19 @@ describe('Unit Tests for events.router.js', () => {
 
   describe('POST /api/events (create)', () => {
     it('should call EventController.create and return the created event', async () => {
-      EventController.create.mockImplementationOnce((req, res) => res.status(201).send(mockEvent));
-      const newEventData = { name: mockEvent.name, project: mockEvent.project, date: mockEvent.date };
+      mockOf(EventController.create).mockImplementationOnce((req, res) =>
+        res.status(201).send(mockEvent),
+      );
+      const newEventData = {
+        name: mockEvent.name,
+        project: mockEvent.project,
+        date: mockEvent.date,
+      };
       const response = await request.post('/api/events/').send(newEventData);
       expect(EventController.create).toHaveBeenCalledWith(
-        expect.objectContaining({ body: newEventData }), expect.anything(), expect.anything(),
+        expect.objectContaining({ body: newEventData }),
+        expect.anything(),
+        expect.anything(),
       );
       expect(response.status).toBe(201);
       expect(response.body).toEqual(mockEvent);
@@ -74,13 +85,14 @@ describe('Unit Tests for events.router.js', () => {
 
   describe('GET /api/events/:EventId (event_by_id)', () => {
     it('should call EventController.event_by_id and return a specific event', async () => {
-      EventController.event_by_id.mockImplementationOnce((req, res) =>
+      mockOf(EventController.event_by_id).mockImplementationOnce((req, res) =>
         res.status(200).send(mockEvent),
       );
       const response = await request.get(`/api/events/${mockEventId}`);
       expect(EventController.event_by_id).toHaveBeenCalledWith(
         expect.objectContaining({ params: { EventId: mockEventId } }),
-        expect.anything(), expect.anything(),
+        expect.anything(),
+        expect.anything(),
       );
       expect(response.status).toBe(200);
       expect(response.body).toEqual(mockEvent);
@@ -89,11 +101,12 @@ describe('Unit Tests for events.router.js', () => {
 
   describe('DELETE /api/events/:EventId (destroy)', () => {
     it('should call EventController.destroy and return 204 No Content', async () => {
-      EventController.destroy.mockImplementationOnce((req, res) => res.status(204).send());
+      mockOf(EventController.destroy).mockImplementationOnce((req, res) => res.status(204).send());
       const response = await request.delete(`/api/events/${mockEventId}`);
       expect(EventController.destroy).toHaveBeenCalledWith(
         expect.objectContaining({ params: { EventId: mockEventId } }),
-        expect.anything(), expect.anything(),
+        expect.anything(),
+        expect.anything(),
       );
       expect(response.status).toBe(204);
       expect(response.body).toEqual({});
@@ -102,13 +115,14 @@ describe('Unit Tests for events.router.js', () => {
 
   describe('PATCH /api/events/:EventId (update)', () => {
     it('should call EventController.update and return the updated event', async () => {
-      EventController.update.mockImplementationOnce((req, res) =>
+      mockOf(EventController.update).mockImplementationOnce((req, res) =>
         res.status(200).send({ ...mockEvent, ...mockUpdatedEventData }),
       );
       const response = await request.patch(`/api/events/${mockEventId}`).send(mockUpdatedEventData);
       expect(EventController.update).toHaveBeenCalledWith(
         expect.objectContaining({ params: { EventId: mockEventId }, body: mockUpdatedEventData }),
-        expect.anything(), expect.anything(),
+        expect.anything(),
+        expect.anything(),
       );
       expect(response.status).toBe(200);
       expect(response.body).toEqual({ ...mockEvent, ...mockUpdatedEventData });
@@ -122,24 +136,24 @@ describe('Unit Tests for events.router.js', () => {
         { _id: 'eventB', project: mockProjectId, name: 'Event B' },
         { _id: 'eventC', project: mockProjectId, name: 'Event C' },
       ];
-      Event.find.mockImplementationOnce(() => ({
+      mockOf(Event.find).mockImplementationOnce(() => ({
         populate: vi.fn().mockReturnThis(),
-        then: vi.fn(function (callback) { return Promise.resolve(callback(mockEventsForProject)); }),
+        then: vi.fn((callback) => Promise.resolve(callback(mockEventsForProject))),
         catch: vi.fn(),
       }));
       const response = await request.get(`/api/events/nexteventbyproject/${mockProjectId}`);
       expect(Event.find).toHaveBeenCalledWith({ project: mockProjectId });
-      expect(Event.find.mock.results[0].value.populate).toHaveBeenCalledWith('project');
+      expect(mockOf(Event.find).mock.results[0].value.populate).toHaveBeenCalledWith('project');
       expect(response.status).toBe(200);
       expect(response.body).toEqual(mockEventsForProject[mockEventsForProject.length - 1]);
     });
 
     it('should return 500 if an error occurs when fetching next event by project', async () => {
       const mockError = new Error('Simulated database error for next event by project');
-      Event.find.mockImplementationOnce(() => ({
+      mockOf(Event.find).mockImplementationOnce(() => ({
         populate: vi.fn().mockReturnThis(),
         then: vi.fn(() => Promise.reject(mockError)),
-        catch: vi.fn(function (callback) { return Promise.resolve(callback(mockError)); }),
+        catch: vi.fn((callback) => Promise.resolve(callback(mockError))),
       }));
       const response = await request.get(`/api/events/nexteventbyproject/${mockProjectId}`);
       expect(response.status).toBe(500);

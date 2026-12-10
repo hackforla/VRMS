@@ -1,7 +1,7 @@
 import express from 'express';
 const router = express.Router();
 
-import { FeatureFlagsController } from '../controllers/index.js';
+import { FeatureFlagsController } from '../controllers/index.ts';
 import { Auth } from '../middleware/index.js';
 
 router.get('/', Auth.addCookieIfAvailable, FeatureFlagsController.index);

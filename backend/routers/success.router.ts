@@ -5,7 +5,7 @@ import cors from 'cors';
 import { Event } from '../models/event.model.ts';
 
 // GET /api/recurringevents/
-router.get("/", cors(), (req, res) => {
+router.get('/', cors(), (req, res) => {
   // const { query } = req;
 
   Event.find()
@@ -17,7 +17,7 @@ router.get("/", cors(), (req, res) => {
       res.sendStatus(400);
     });
 
-  router.get("/:id", (req, res) => {
+  router.get('/:id', (req, res) => {
     Event.findById(req.params.id)
       .then((event) => {
         res.status(200).send(event);

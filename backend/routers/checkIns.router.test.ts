@@ -1,11 +1,12 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mockOf } from '../test/mockOf.ts';
 
 vi.mock('../models/checkIn.model.ts');
 
-import { CheckIn } from '../models/index.ts';
-import checkInsRouter from './checkIns.router.js';
 import express from 'express';
 import supertest from 'supertest';
+import { CheckIn } from '../models/index.ts';
+import checkInsRouter from './checkIns.router.ts';
 
 const testapp = express();
 testapp.use(express.json());
@@ -24,7 +25,7 @@ describe('Unit tests for checkIns router', () => {
 
   describe('READ', () => {
     it('should return a list of check-ins with GET /api/checkins', async () => {
-      CheckIn.find.mockResolvedValue(mockCheckIns);
+      mockOf(CheckIn.find).mockResolvedValue(mockCheckIns);
 
       const response = await request.get('/api/checkins');
 
@@ -34,7 +35,7 @@ describe('Unit tests for checkIns router', () => {
     });
 
     it('should return a single check-in by id with GET /api/checkins/:id', async () => {
-      CheckIn.findById.mockResolvedValue(mockCheckIns[0]);
+      mockOf(CheckIn.findById).mockResolvedValue(mockCheckIns[0]);
 
       const response = await request.get('/api/checkins/1');
 
@@ -47,7 +48,7 @@ describe('Unit tests for checkIns router', () => {
       const mockCheckIn = mockCheckIns[1];
       const { eventId } = mockCheckIn;
 
-      CheckIn.find.mockReturnValue({
+      mockOf(CheckIn.find).mockReturnValue({
         populate: vi.fn().mockResolvedValue(mockCheckIn),
       });
 
@@ -73,7 +74,7 @@ describe('Unit tests for checkIns router', () => {
         createdDate: String(new Date()),
       };
 
-      CheckIn.create.mockResolvedValue(newCheckIn);
+      mockOf(CheckIn.create).mockResolvedValue(newCheckIn);
 
       const response = await request.post('/api/checkins').send(newCheckIn);
 

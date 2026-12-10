@@ -1,11 +1,12 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mockOf } from '../test/mockOf.ts';
 
-vi.mock('../controllers/healthCheck.controller.js');
+vi.mock('../controllers/healthCheck.controller.ts');
 
-import healthCheck from './healthCheck.router.js';
-import { HealthCheckController } from '../controllers/index.js';
 import express from 'express';
 import supertest from 'supertest';
+import { HealthCheckController } from '../controllers/index.ts';
+import healthCheck from './healthCheck.router.ts';
 
 const testapp = express();
 testapp.use('/api/healthcheck', healthCheck);
@@ -18,7 +19,7 @@ describe('Unit testing for Health Check Router', () => {
 
   describe('READ', () => {
     it('should return status code 200 and message "I\'m Alive" with GET /api/healthcheck', async () => {
-      HealthCheckController.isAlive.mockImplementationOnce((req, res) => {
+      mockOf(HealthCheckController.isAlive).mockImplementationOnce((req, res) => {
         res.status(200).send("I'm Alive!");
       });
 

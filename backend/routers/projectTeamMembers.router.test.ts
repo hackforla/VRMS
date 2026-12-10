@@ -1,11 +1,12 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mockOf } from '../test/mockOf.ts';
 
 vi.mock('../models/projectTeamMember.model.ts');
 
-import { ProjectTeamMember } from '../models/index.ts';
-import ProjectTeamRouter from './projectTeamMembers.router.js';
 import express from 'express';
 import supertest from 'supertest';
+import { ProjectTeamMember } from '../models/index.ts';
+import ProjectTeamRouter from './projectTeamMembers.router.ts';
 
 const testapp = express();
 testapp.use(express.json());
@@ -50,11 +51,11 @@ describe('Unit testing for project team members router', () => {
     ];
 
     it('should return a list of project team members with GET /api/projectteammembers/', async () => {
-      ProjectTeamMember.find.mockReturnValue({
+      mockOf(ProjectTeamMember.find).mockReturnValue({
         populate: vi.fn((path) => {
           if (path !== 'userId') throw new Error('Incorrect populate path');
           return {
-            then: (callBack) => callBack(mockMembers),
+            then: (callBack: (docs: unknown) => unknown) => callBack(mockMembers),
           };
         }),
       });
@@ -70,11 +71,11 @@ describe('Unit testing for project team members router', () => {
       const mockMember = mockMembers[0];
       const projectId = mockMember.projectId;
 
-      ProjectTeamMember.find.mockReturnValue({
+      mockOf(ProjectTeamMember.find).mockReturnValue({
         populate: vi.fn((path) => {
           if (path !== 'userId') throw new Error('Incorrect populate path');
           return {
-            then: (callBack) => callBack(mockMember),
+            then: (callBack: (docs: unknown) => unknown) => callBack(mockMember),
           };
         }),
       });
@@ -92,11 +93,11 @@ describe('Unit testing for project team members router', () => {
       const projectId = mockMember.projectId;
       const userId = mockMember.userId;
 
-      ProjectTeamMember.find.mockReturnValue({
+      mockOf(ProjectTeamMember.find).mockReturnValue({
         populate: vi.fn((path) => {
           if (path !== 'userId') throw new Error('Incorrect populate path');
           return {
-            then: (callBack) => callBack(mockMember),
+            then: (callBack: (docs: unknown) => unknown) => callBack(mockMember),
           };
         }),
       });
@@ -113,14 +114,14 @@ describe('Unit testing for project team members router', () => {
       const mockMember = mockMembers[1];
       const userId = mockMember.userId;
 
-      ProjectTeamMember.findOne.mockImplementation(() => ({
+      mockOf(ProjectTeamMember.findOne).mockImplementation(() => ({
         populate: vi.fn().mockImplementationOnce((path) => {
           if (path !== 'userId') throw new Error('Incorrect first populate path');
           return {
             populate: vi.fn().mockImplementationOnce((path) => {
               if (path !== 'projectId') throw new Error('Incorrect second populate path');
               return {
-                then: (callback) => callback(mockMember),
+                then: (callback: (docs: unknown) => unknown) => callback(mockMember),
               };
             }),
           };
@@ -139,14 +140,14 @@ describe('Unit testing for project team members router', () => {
       const mockMember = mockMembers[0];
       const userId = mockMember.userId;
 
-      ProjectTeamMember.findOne.mockImplementation(() => ({
+      mockOf(ProjectTeamMember.findOne).mockImplementation(() => ({
         populate: vi.fn().mockImplementationOnce((path) => {
           if (path !== 'userId') throw new Error('Incorrect first populate path');
           return {
             populate: vi.fn().mockImplementationOnce((path) => {
               if (path !== 'projectId') throw new Error('Incorrect second populate path');
               return {
-                then: (callback) => callback(mockMember),
+                then: (callback: (docs: unknown) => unknown) => callback(mockMember),
               };
             }),
           };
@@ -178,7 +179,7 @@ describe('Unit testing for project team members router', () => {
     };
 
     it('should create and return a new project team member with POST /api/projectteammember/', async () => {
-      ProjectTeamMember.create.mockResolvedValue(newMember);
+      mockOf(ProjectTeamMember.create).mockResolvedValue(newMember);
 
       const response = await request.post('/api/projectteammembers/').send(newMember);
 
@@ -205,7 +206,7 @@ describe('Unit testing for project team members router', () => {
     const id = updatedMember.id;
 
     it('should update the updated project team member with PATCH /api/projectteammember/:id', async () => {
-      ProjectTeamMember.findByIdAndUpdate.mockResolvedValue(updatedMember);
+      mockOf(ProjectTeamMember.findByIdAndUpdate).mockResolvedValue(updatedMember);
 
       const response = await request.patch(`/api/projectteammembers/${id}`).send(updatedMember);
 

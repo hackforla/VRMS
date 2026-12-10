@@ -1,9 +1,9 @@
 import express from 'express';
 const router = express.Router();
 
-import { Auth } from '../middleware/index.js';
-import { UserController } from '../controllers/index.js';
 import { ROLES } from '../../shared/roles.ts';
+import { UserController } from '../controllers/index.ts';
+import { Auth } from '../middleware/index.js';
 
 // The base is /api/users
 router.get('/', UserController.user_list);

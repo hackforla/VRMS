@@ -1,11 +1,12 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mockOf } from '../test/mockOf.ts';
 
 vi.mock('../models/question.model.ts');
 
-import { Question } from '../models/index.ts';
-import questionsRouter from './questions.router.js';
 import express from 'express';
 import supertest from 'supertest';
+import { Question } from '../models/index.ts';
+import questionsRouter from './questions.router.ts';
 
 const testapp = express();
 testapp.use(express.json());
@@ -45,7 +46,7 @@ describe('Unit tests for questions router', () => {
     ];
 
     it('should return all questions with GET /api/questions', async () => {
-      Question.find.mockResolvedValue(mockQuestions);
+      mockOf(Question.find).mockResolvedValue(mockQuestions);
 
       const response = await request.get('/api/questions');
 
@@ -56,7 +57,7 @@ describe('Unit tests for questions router', () => {
 
     it('should return 400 status code when there is an error with GET /api/questions', async () => {
       const error = new Error('Database error');
-      Question.find.mockRejectedValue(error);
+      mockOf(Question.find).mockRejectedValue(error);
 
       const consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 
@@ -72,7 +73,7 @@ describe('Unit tests for questions router', () => {
     it('should return a specific question with GET /api/questions/:id', async () => {
       const mockQuestion = mockQuestions[0];
       const { id } = mockQuestion;
-      Question.findById.mockResolvedValue(mockQuestion);
+      mockOf(Question.findById).mockResolvedValue(mockQuestion);
 
       const response = await request.get(`/api/questions/${id}`);
 
@@ -84,7 +85,7 @@ describe('Unit tests for questions router', () => {
     it('should return 400 status code when there is an error with GET /api/questions/:id', async () => {
       const id = mockQuestions[0].id;
       const error = new Error('Database error');
-      Question.findById.mockRejectedValue(error);
+      mockOf(Question.findById).mockRejectedValue(error);
 
       const consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 
@@ -112,7 +113,7 @@ describe('Unit tests for questions router', () => {
         },
       };
 
-      Question.create.mockResolvedValue(newQuestion);
+      mockOf(Question.create).mockResolvedValue(newQuestion);
 
       const response = await request.post('/api/questions/').send(newQuestion);
 
@@ -122,7 +123,7 @@ describe('Unit tests for questions router', () => {
 
     it('should return 400 status code when there is an error with POST /api/questions', async () => {
       const error = new Error('Database error');
-      Question.create.mockRejectedValue(error);
+      mockOf(Question.create).mockRejectedValue(error);
 
       const consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 

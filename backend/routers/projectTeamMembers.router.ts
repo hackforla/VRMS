@@ -54,6 +54,7 @@ router.get('/projectowner/:id', (req, res) => {
     .populate('userId')
     .populate('projectId')
     .then((teamMember) => {
+      if (!teamMember) throw new TypeError(`No team member for user ${id}`);
       teamMember.vrmsProjectAdmin === true
         ? res.status(200).send(teamMember)
         : res.status(200).send(false);

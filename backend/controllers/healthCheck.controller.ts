@@ -1,9 +1,12 @@
 import { execSync } from 'child_process';
 import fs from 'fs';
+import type { Request, Response } from 'express';
 
-const HealthCheckController = {};
+const HealthCheckController = {} as {
+  isAlive: (req: Request, res: Response) => void;
+};
 
-function getBuildInfo() {
+function getBuildInfo(): string {
   // Method 1: BUILD_SHA environment variable (from Docker build arg) - PRIORITY
   if (
     process.env.BUILD_SHA &&
@@ -27,7 +30,7 @@ function getBuildInfo() {
 
   // Method 3: Try git command (for local development)
   try {
-    const gitSha = execSync('git rev-parse --short HEAD 2>/dev/null', { encoding: 'utf8', shell: true }).trim();
+    const gitSha = execSync('git rev-parse --short HEAD 2>/dev/null', { encoding: 'utf8' }).trim();
     if (gitSha && gitSha !== '' && gitSha !== 'unknown') {
       return gitSha;
     }
@@ -42,7 +45,7 @@ function getBuildInfo() {
 const cachedBuildInfo = getBuildInfo();
 const buildTimestamp = new Date().toISOString();
 
-HealthCheckController.isAlive = (_, res) => {
+HealthCheckController.isAlive = (_req: Request, res: Response) => {
   res
     .status(200)
     .send(

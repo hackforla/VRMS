@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeAll, beforeEach, afterAll, afterEach, test } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, test, vi } from 'vitest';
 
 // Set up mocks for User model and controller
 vi.mock('../controllers/user.controller');
@@ -34,7 +34,7 @@ vi.mock('../validators/index.ts', () => ({
 
 // Import User model and controller
 import { User } from '../models/user.model.ts';
-const { UserController, EmailController } = await import('../controllers/index.js');
+const { UserController, EmailController } = await import('../controllers/index.ts');
 
 // Import auth router
 import express from 'express';
@@ -48,7 +48,6 @@ const testapp = express();
 testapp.use(express.json());
 testapp.use('/api/auth', authRouter);
 const request = supertest(testapp);
-
 
 describe('Unit tests for auth router', () => {
   afterEach(() => {
@@ -181,5 +180,4 @@ describe('Unit tests for auth router', () => {
       expect(response.text).toBe('Successfully logged out.');
     });
   });
-
 });

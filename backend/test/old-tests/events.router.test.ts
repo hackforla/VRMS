@@ -1,7 +1,7 @@
 // These are legacy integration tests that require a running database.
 // They are skipped until a proper test database setup is in place.
 // See: https://github.com/hackforla/VRMS/issues/2036
-import { describe, test, expect } from 'vitest';
+import { describe, expect, test } from 'vitest';
 
 describe.skip('CREATE', () => {
   test('Create Event', async () => {});

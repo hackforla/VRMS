@@ -1,8 +1,17 @@
+import type { Request, Response } from 'express';
 import { Event } from '../models/index.ts';
 
-const EventController = {};
+type Handler = (req: Request, res: Response) => Promise<unknown>;
 
-EventController.event_list = async function (req, res) {
+const EventController = {} as {
+  event_list: Handler;
+  event_by_id: Handler;
+  create: Handler;
+  destroy: Handler;
+  update: Handler;
+};
+
+EventController.event_list = async (req: Request, res: Response) => {
   const { query } = req;
 
   try {
@@ -14,7 +23,7 @@ EventController.event_list = async function (req, res) {
   }
 };
 
-EventController.event_by_id = async function (req, res) {
+EventController.event_by_id = async (req: Request, res: Response) => {
   const { EventId } = req.params;
 
   try {
@@ -26,7 +35,7 @@ EventController.event_by_id = async function (req, res) {
   }
 };
 
-EventController.create = async function (req, res) {
+EventController.create = async (req: Request, res: Response) => {
   const { body } = req;
 
   try {
@@ -43,7 +52,7 @@ EventController.create = async function (req, res) {
   }
 };
 
-EventController.destroy = async function (req, res) {
+EventController.destroy = async (req: Request, res: Response) => {
   const { EventId } = req.params;
 
   try {
@@ -55,12 +64,12 @@ EventController.destroy = async function (req, res) {
   }
 };
 
-EventController.update = async function (req, res) {
+EventController.update = async (req: Request, res: Response) => {
   const { body } = req;
 
   try {
     if (Array.isArray(body)) {
-      const ops = body.map((e) => ({
+      const ops = body.map((e: { _id: string; checkInReady?: boolean }) => ({
         updateOne: {
           filter: { _id: e._id },
           update: { $set: { checkInReady: e.checkInReady } },

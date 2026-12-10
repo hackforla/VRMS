@@ -1,4 +1,5 @@
 import express from 'express';
+import type { Request, Response } from 'express';
 
 const router = express.Router();
 import { App } from '@slack/bolt';
@@ -8,49 +9,50 @@ import { Project } from '../models/project.model.ts';
 
 //  https://api.slack.com/web
 
-let app = null;
+let app: App | null = null;
 
 if (process.env.NODE_ENV !== 'test') {
-    app = new App({
-      token: process.env.SLACK_BOT_TOKEN,
-      signingSecret: process.env.SLACK_SIGNING_SECRET,
-    });
+  app = new App({
+    token: process.env.SLACK_BOT_TOKEN,
+    signingSecret: process.env.SLACK_SIGNING_SECRET,
+  });
 }
 
 // Checks DB every monday (1) for slack messages to schedule this week
 // cron.schedule("* * * * 1", () => {});
 
 // TODO: Refactor this server out of the router. This server instance is breaking the tests.
-if (process.env.NODE_ENV !== "test") {
+if (process.env.NODE_ENV !== 'test') {
   (async () => {
-    await app.start(4050);
-    console.log("Connected to Slack");
+    await app!.start(4050);
+    console.log('Connected to Slack');
   })();
 }
 
 // Finds Id number of channel
-router.get("/findId", (req, res) => {
+router.get('/findId', (req, res) => {
   publishMessage();
   findEvent();
   // findProject();
 });
 
 // uses Id number to send message to said channel
-router.post("/postMeeting/:id", (req, res) => {
+router.post('/postMeeting/:id', (req, res) => {
   publishMessage1();
 });
 
-async function findConversation(name) {
+async function findConversation(name: string) {
+  let conversationId: string | undefined;
   try {
-    const result = await app.client.conversations.list({
+    const result = await app!.client.conversations.list({
       token: process.env.SLACK_BOT_TOKEN,
     });
 
-    for (let channel of result.channels) {
+    for (const channel of result.channels as { name?: string; id?: string }[]) {
       if (channel.name === name) {
         conversationId = channel.id;
 
-        console.log(`Found conversation ID: ${  conversationId}`);
+        console.log(`Found conversation ID: ${conversationId}`);
         break;
       }
     }
@@ -59,12 +61,12 @@ async function findConversation(name) {
   }
 }
 
-async function publishMessage(id, text) {
+async function publishMessage(_id?: string, _text?: string) {
   try {
-    const result = await app.client.chat.postMessage({
+    const result = await app!.client.chat.postMessage({
       token: process.env.SLACK_BOT_TOKEN,
-      channel: process.env.SLACK_CHANNEL_ID,
-      text: "Slack Message Publish",
+      channel: process.env.SLACK_CHANNEL_ID as string,
+      text: 'Slack Message Publish',
     });
 
     console.log(result);
@@ -73,12 +75,12 @@ async function publishMessage(id, text) {
   }
 }
 
-async function publishMessage1(id, text) {
+async function publishMessage1(id?: string, text?: string) {
   try {
-    const result = await app.client.chat.postMessage({
+    const result = await app!.client.chat.postMessage({
       token: process.env.SLACK_BOT_TOKEN,
-      channel: id,
-      text: text,
+      channel: id!,
+      text: text!,
     });
 
     console.log(result);
@@ -87,29 +89,29 @@ async function publishMessage1(id, text) {
   }
 }
 
-async function findEvent(req, res) {
+async function findEvent(_req?: Request, res?: Response) {
   Event.find({})
     .then((events) => {
-      console.log("EVENTS", events);
-      return res.status(200).send(events);
+      console.log('EVENTS', events);
+      return res!.status(200).send(events);
     })
     .catch((err) => {
       console.log(err);
-      return res.sendStatus(400)
+      return res!.sendStatus(400);
     });
 }
 
-async function findProject(req, res) {
+async function findProject(_req?: Request, res?: Response) {
   Project.find({})
     .then((project) => {
       project.forEach((cur) => {
-        console.log("PROJECT", cur.name);
+        console.log('PROJECT', cur.name);
       });
-      return res.status(200).send(project);
+      return res!.status(200).send(project);
     })
     .catch((err) => {
       console.log(err);
-      return res.sendStatus(400);
+      return res!.sendStatus(400);
     });
 }
 export default router;

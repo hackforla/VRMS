@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeAll, beforeEach, afterAll, afterEach, test } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, test, vi } from 'vitest';
 
 // Setup mocks for UserController
 vi.mock('../controllers/user.controller');
@@ -9,12 +9,12 @@ vi.mock('../middleware/index.js', () => ({
     requireMinimumRole: vi.fn(() => (req, res, next) => next()),
   },
 }));
-import { UserController } from '../controllers/index.js';
+import { UserController } from '../controllers/index.ts';
 
-// Must import usersRouter after setting up mocks for UserController
-import usersRouter from './users.router.js';
 import express from 'express';
 import supertest from 'supertest';
+// Must import usersRouter after setting up mocks for UserController
+import usersRouter from './users.router.js';
 
 // Setup testapp with just usersRouter which calls mocked UserController
 const testapp = express();
@@ -24,7 +24,13 @@ testapp.use('/api/users', usersRouter);
 const request = supertest(testapp);
 
 describe('Unit Tests for userRouter', () => {
-  const mockUser = { id: 'userId1', name: { firstName: 'test', lastName: 'user' }, email: 'newtest@test.com', accessLevel: 'admin', managedProjects: ['projectId1'] };
+  const mockUser = {
+    id: 'userId1',
+    name: { firstName: 'test', lastName: 'user' },
+    email: 'newtest@test.com',
+    accessLevel: 'admin',
+    managedProjects: ['projectId1'],
+  };
   const mockUserId = mockUser.id;
   const mockUpdatedEmail = mockUser.email;
 
@@ -34,10 +40,14 @@ describe('Unit Tests for userRouter', () => {
 
   describe('CREATE', () => {
     it('should create a User through the UserController', async () => {
-      UserController.create.mockImplementationOnce((req, res) => { return res.status(201).send(mockUser); });
+      UserController.create.mockImplementationOnce((req, res) => {
+        return res.status(201).send(mockUser);
+      });
       const response = await request.post('/api/users/').send(mockUser);
       expect(UserController.create).toHaveBeenCalledWith(
-        expect.objectContaining({ body: mockUser }), expect.anything(), expect.anything(),
+        expect.objectContaining({ body: mockUser }),
+        expect.anything(),
+        expect.anything(),
       );
       expect(response.status).toBe(201);
       expect(response.body).toEqual(mockUser);
@@ -46,7 +56,9 @@ describe('Unit Tests for userRouter', () => {
 
   describe('READ', () => {
     it('should get a list of Users', async () => {
-      UserController.user_list.mockImplementationOnce((req, res) => { return res.status(200).send([mockUser]); });
+      UserController.user_list.mockImplementationOnce((req, res) => {
+        return res.status(200).send([mockUser]);
+      });
       const response = await request.get('/api/users/');
       expect(UserController.user_list).toHaveBeenCalled();
       expect(response.status).toBe(200);
@@ -54,7 +66,9 @@ describe('Unit Tests for userRouter', () => {
     });
 
     it('should get a specific User by email query', async () => {
-      UserController.user_list.mockImplementationOnce((req, res) => { return res.status(200).send([mockUser]); });
+      UserController.user_list.mockImplementationOnce((req, res) => {
+        return res.status(200).send([mockUser]);
+      });
       const response = await request.get('/api/users?email=newtest@test.com');
       expect(UserController.user_list).toHaveBeenCalled();
       expect(response.status).toBe(200);
@@ -62,7 +76,9 @@ describe('Unit Tests for userRouter', () => {
     });
 
     it('should get admins list', async () => {
-      UserController.admin_list.mockImplementationOnce((req, res) => { return res.status(200).send([mockUser]); });
+      UserController.admin_list.mockImplementationOnce((req, res) => {
+        return res.status(200).send([mockUser]);
+      });
       const response = await request.get('/api/users/admins');
       expect(UserController.admin_list).toHaveBeenCalled();
       expect(response.status).toBe(200);
@@ -70,7 +86,9 @@ describe('Unit Tests for userRouter', () => {
     });
 
     it('should get project managers list', async () => {
-      UserController.projectManager_list.mockImplementationOnce((req, res) => { return res.status(200).send([mockUser]); });
+      UserController.projectManager_list.mockImplementationOnce((req, res) => {
+        return res.status(200).send([mockUser]);
+      });
       const response = await request.get('/api/users/projectManagers');
       expect(UserController.projectManager_list).toHaveBeenCalled();
       expect(response.status).toBe(200);
@@ -78,10 +96,14 @@ describe('Unit Tests for userRouter', () => {
     });
 
     it.skip('should get a specific User by UserId', async () => {
-      UserController.user_by_id.mockImplementationOnce((req, res) => { return res.status(200).send(mockUser); });
+      UserController.user_by_id.mockImplementationOnce((req, res) => {
+        return res.status(200).send(mockUser);
+      });
       const response = await request.get(`/api/users/${mockUserId}`);
       expect(UserController.user_by_id).toHaveBeenCalledWith(
-        expect.objectContaining({ params: { UserId: mockUserId } }), expect.anything(), expect.anything(),
+        expect.objectContaining({ params: { UserId: mockUserId } }),
+        expect.anything(),
+        expect.anything(),
       );
       expect(response.status).toBe(200);
       expect(response.body).toEqual(mockUser);
@@ -90,10 +112,14 @@ describe('Unit Tests for userRouter', () => {
 
   describe('UPDATE', () => {
     it('should update a User', async () => {
-      UserController.update.mockImplementationOnce((req, res) => { return res.status(200).send(mockUser); });
+      UserController.update.mockImplementationOnce((req, res) => {
+        return res.status(200).send(mockUser);
+      });
       const response = await request.patch(`/api/users/${mockUserId}`).send(mockUpdatedEmail);
       expect(UserController.update).toHaveBeenCalledWith(
-        expect.objectContaining({ params: { UserId: mockUserId } }), expect.anything(), expect.anything(),
+        expect.objectContaining({ params: { UserId: mockUserId } }),
+        expect.anything(),
+        expect.anything(),
       );
       expect(response.status).toBe(200);
       expect(response.body).toEqual(mockUser);
@@ -102,29 +128,41 @@ describe('Unit Tests for userRouter', () => {
     const mockProject = { id: 'projectId1', name: 'Test Project', managedByUsers: [mockUserId] };
     const projectId = mockProject.id;
 
-    it("should add to managedProjects", async () => {
+    it('should add to managedProjects', async () => {
       UserController.updateManagedProjects.mockImplementationOnce((req, res) => {
         return res.status(200).send({ user: mockUser, project: mockProject });
       });
-      const response = await request.patch(`/api/users/${mockUserId}/managedProjects`).send({ action: 'add', projectId });
+      const response = await request
+        .patch(`/api/users/${mockUserId}/managedProjects`)
+        .send({ action: 'add', projectId });
       expect(UserController.updateManagedProjects).toHaveBeenCalledWith(
-        expect.objectContaining({ params: { UserId: mockUserId }, body: { action: 'add', projectId } }),
-        expect.anything(), expect.anything(),
+        expect.objectContaining({
+          params: { UserId: mockUserId },
+          body: { action: 'add', projectId },
+        }),
+        expect.anything(),
+        expect.anything(),
       );
       expect(response.status).toBe(200);
       expect(response.body).toEqual({ user: mockUser, project: mockProject });
     });
 
-    it("should remove from managedProjects", async () => {
+    it('should remove from managedProjects', async () => {
       mockProject.managedByUsers = [];
       mockUser.managedProjects = [];
       UserController.updateManagedProjects.mockImplementationOnce((req, res) => {
         return res.status(200).send({ user: mockUser, project: mockProject });
       });
-      const response = await request.patch(`/api/users/${mockUserId}/managedProjects`).send({ action: 'remove', projectId });
+      const response = await request
+        .patch(`/api/users/${mockUserId}/managedProjects`)
+        .send({ action: 'remove', projectId });
       expect(UserController.updateManagedProjects).toHaveBeenCalledWith(
-        expect.objectContaining({ params: { UserId: mockUserId }, body: { action: 'remove', projectId } }),
-        expect.anything(), expect.anything(),
+        expect.objectContaining({
+          params: { UserId: mockUserId },
+          body: { action: 'remove', projectId },
+        }),
+        expect.anything(),
+        expect.anything(),
       );
       expect(response.status).toBe(200);
       expect(response.body).toEqual({ user: mockUser, project: mockProject });
@@ -133,10 +171,14 @@ describe('Unit Tests for userRouter', () => {
 
   describe('DELETE', () => {
     it('should delete a user', async () => {
-      UserController.delete.mockImplementationOnce((req, res) => { return res.status(200).send(mockUser); });
+      UserController.delete.mockImplementationOnce((req, res) => {
+        return res.status(200).send(mockUser);
+      });
       const response = await request.delete(`/api/users/${mockUserId}`).send(mockUpdatedEmail);
       expect(UserController.delete).toHaveBeenCalledWith(
-        expect.objectContaining({ params: { UserId: mockUserId } }), expect.anything(), expect.anything(),
+        expect.objectContaining({ params: { UserId: mockUserId } }),
+        expect.anything(),
+        expect.anything(),
       );
       expect(response.status).toBe(200);
       expect(response.body).toEqual(mockUser);

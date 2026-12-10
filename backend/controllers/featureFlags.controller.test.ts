@@ -1,4 +1,5 @@
-import { describe, test, expect, vi, beforeEach } from 'vitest';
+import type { Request, Response } from 'express';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 // Ensure CUSTOM_REQUEST_HEADER is set before the controller loads,
 // since it captures process.env.CUSTOM_REQUEST_HEADER at import time.
@@ -8,11 +9,12 @@ vi.hoisted(() => {
 
 vi.mock('../services/featureFlags.service.ts');
 
-import FeatureFlagsController from './featureFlags.controller.js';
 import { getAllFlags } from '../services/featureFlags.service.ts';
+import FeatureFlagsController from './featureFlags.controller.ts';
 
 describe('FeatureFlagsController.index', () => {
-  let req, res;
+  let req: Request;
+  let res: Response;
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -20,17 +22,17 @@ describe('FeatureFlagsController.index', () => {
     req = {
       headers: { 'x-customrequired-header': process.env.CUSTOM_REQUEST_HEADER },
       userId: 'user-1',
-    };
+    } as unknown as Request;
     res = {
       status: vi.fn().mockReturnThis(),
       json: vi.fn(),
       sendStatus: vi.fn(),
-    };
+    } as unknown as Response;
   });
 
   test('can get feature flags', async () => {
     const mockFlags = { flag1: true, flag2: false };
-    getAllFlags.mockResolvedValue(mockFlags);
+    vi.mocked(getAllFlags).mockResolvedValue(mockFlags);
 
     await FeatureFlagsController.index(req, res);
 
@@ -39,7 +41,7 @@ describe('FeatureFlagsController.index', () => {
   });
 
   test('should return 400 when getAllFlags throws an error', async () => {
-    getAllFlags.mockRejectedValue(new Error('error'));
+    vi.mocked(getAllFlags).mockRejectedValue(new Error('error'));
 
     await FeatureFlagsController.index(req, res);
 
@@ -63,7 +65,7 @@ describe('FeatureFlagsController.index', () => {
   });
 
   test('should use req.userId as distinctId when available', async () => {
-    getAllFlags.mockResolvedValue({});
+    vi.mocked(getAllFlags).mockResolvedValue({});
     req.userId = 'user-42';
 
     await FeatureFlagsController.index(req, res);
@@ -72,12 +74,11 @@ describe('FeatureFlagsController.index', () => {
   });
 
   test('should fall back to anonymous when req.userId is undefined', async () => {
-    getAllFlags.mockResolvedValue({});
+    vi.mocked(getAllFlags).mockResolvedValue({});
     req.userId = undefined;
 
     await FeatureFlagsController.index(req, res);
 
     expect(getAllFlags).toHaveBeenCalledWith('anonymous');
   });
-
 });

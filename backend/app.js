@@ -83,19 +83,19 @@ cleanupExpiredTokens();
 // MIDDLEWARE
 import errorhandler from './middleware/errorhandler.middleware.js';
 
-//import slackRouter from './routers/slack.router.js';
+//import slackRouter from './routers/slack.router.ts';
 import authRouter from './routers/auth.router.js';
-import checkInsRouter from './routers/checkIns.router.js';
+import checkInsRouter from './routers/checkIns.router.ts';
 import checkUserRouter from './routers/checkUser.router.js';
 // ROUTES
-import eventsRouter from './routers/events.router.js';
+import eventsRouter from './routers/events.router.ts';
+import featureFlagsRouter from './routers/featureFlags.router.ts';
 import grantPermissionRouter from './routers/grantpermission.router.js';
-import healthCheckRouter from './routers/healthCheck.router.js';
-import projectTeamMembersRouter from './routers/projectTeamMembers.router.js';
-import projectsRouter from './routers/projects.router.js';
-import questionsRouter from './routers/questions.router.js';
-import recurringEventsRouter from './routers/recurringEvents.router.js';
-import featureFlagsRouter from './routers/featureFlags.router.js';
+import healthCheckRouter from './routers/healthCheck.router.ts';
+import projectTeamMembersRouter from './routers/projectTeamMembers.router.ts';
+import projectsRouter from './routers/projects.router.ts';
+import questionsRouter from './routers/questions.router.ts';
+import recurringEventsRouter from './routers/recurringEvents.router.ts';
 import usersRouter from './routers/users.router.js';
 
 // Check that clients to the API are sending the custom request header on all methods

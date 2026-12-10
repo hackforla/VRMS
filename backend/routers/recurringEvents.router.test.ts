@@ -1,15 +1,17 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import type { NextFunction, Request, Response } from 'express';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mockOf } from '../test/mockOf.ts';
 
 vi.mock('../models/recurringEvent.model.ts');
-vi.mock('../controllers/recurringEvent.controller.js');
+vi.mock('../controllers/recurringEvent.controller.ts');
 // recurringEvents.router imports { Auth } from middleware/index.js
 vi.mock('../middleware/index.js', () => ({
   Auth: {
-    verifyCookie: vi.fn((req, res, next) => next()),
+    verifyCookie: vi.fn((req: Request, res: Response, next: NextFunction) => next()),
   },
 }));
 vi.mock('cors', () => ({
-  default: () => (req, res, next) => {
+  default: () => (req: Request, res: Response, next: NextFunction) => {
     res.header('Access-Control-Allow-Origin', '*');
     res.header('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
     res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
@@ -17,11 +19,11 @@ vi.mock('cors', () => ({
   },
 }));
 
-import { RecurringEvent } from '../models/recurringEvent.model.ts';
-import { RecurringEventController } from '../controllers/index.js';
-import recurringEventsRouter from './recurringEvents.router.js';
 import express from 'express';
 import supertest from 'supertest';
+import { RecurringEventController } from '../controllers/index.ts';
+import { RecurringEvent } from '../models/recurringEvent.model.ts';
+import recurringEventsRouter from './recurringEvents.router.ts';
 
 const testapp = express();
 testapp.use(express.json());
@@ -51,7 +53,7 @@ describe('Unit tests for RecurringEvents router', () => {
 
   describe('READ', () => {
     it('should return a list of events with GET /api/recurringevents/', async () => {
-      RecurringEvent.find.mockReturnValue({
+      mockOf(RecurringEvent.find).mockReturnValue({
         select: vi.fn().mockReturnValue({
           populate: vi.fn().mockResolvedValue(mockEvents),
         }),
@@ -59,8 +61,8 @@ describe('Unit tests for RecurringEvents router', () => {
 
       const response = await request.get('/api/recurringevents/');
 
-      expect(RecurringEvent.find().select).toHaveBeenCalledWith('-videoConferenceLink');
-      expect(RecurringEvent.find().select().populate).toHaveBeenCalledWith('project');
+      expect(mockOf(RecurringEvent.find)().select).toHaveBeenCalledWith('-videoConferenceLink');
+      expect(mockOf(RecurringEvent.find)().select().populate).toHaveBeenCalledWith('project');
       expect(response.headers['access-control-allow-origin']).toBe('*');
       expect(response.status).toBe(200);
       expect(response.body).toEqual(mockEvents);
@@ -69,7 +71,7 @@ describe('Unit tests for RecurringEvents router', () => {
     it('should return status code 400 when there is an error with GET /api/recurringevents/', async () => {
       const error = new Error('test error');
 
-      RecurringEvent.find.mockImplementationOnce(() => ({
+      mockOf(RecurringEvent.find).mockImplementationOnce(() => ({
         select: () => ({
           populate: () => Promise.reject(error),
         }),
@@ -86,13 +88,13 @@ describe('Unit tests for RecurringEvents router', () => {
     });
 
     it('should return a list of events with GET /api/recurringevents/internal', async () => {
-      RecurringEvent.find.mockReturnValue({
+      mockOf(RecurringEvent.find).mockReturnValue({
         populate: vi.fn().mockResolvedValue(mockEvents),
       });
 
       const response = await request.get('/api/recurringevents/internal');
 
-      expect(RecurringEvent.find().populate).toHaveBeenCalledWith('project');
+      expect(mockOf(RecurringEvent.find)().populate).toHaveBeenCalledWith('project');
       expect(response.status).toBe(200);
       expect(response.body).toEqual(mockEvents);
     });
@@ -100,7 +102,7 @@ describe('Unit tests for RecurringEvents router', () => {
     it('should return status code 400 when there is an error with GET /api/recurringevents/internal', async () => {
       const error = new Error('test error');
 
-      RecurringEvent.find.mockImplementationOnce(() => ({
+      mockOf(RecurringEvent.find).mockImplementationOnce(() => ({
         populate: () => Promise.reject(error),
       }));
 
@@ -119,7 +121,7 @@ describe('Unit tests for RecurringEvents router', () => {
       const mockEvent = mockEvents[0];
       const { id } = mockEvent;
 
-      RecurringEvent.findById.mockResolvedValue(mockEvent);
+      mockOf(RecurringEvent.findById).mockResolvedValue(mockEvent);
 
       const response = await request.get(`/api/recurringevents/${id}`);
 
@@ -131,7 +133,7 @@ describe('Unit tests for RecurringEvents router', () => {
     it('should return status code 400 when there is an error with GET /api/recurringevents/:id', async () => {
       const error = new Error('test error');
 
-      RecurringEvent.findById.mockRejectedValue(error);
+      mockOf(RecurringEvent.findById).mockRejectedValue(error);
 
       const consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 
@@ -155,7 +157,7 @@ describe('Unit tests for RecurringEvents router', () => {
     };
 
     it('should add a new event with POST /api/recurringevents/', async () => {
-      RecurringEventController.create.mockImplementationOnce((req, res) => {
+      mockOf(RecurringEventController.create).mockImplementationOnce((req, res) => {
         res.status(200).send(newEvent);
       });
 
@@ -182,7 +184,7 @@ describe('Unit tests for RecurringEvents router', () => {
       };
       const { id } = updatedEvent;
 
-      RecurringEventController.update.mockImplementationOnce((req, res) => {
+      mockOf(RecurringEventController.update).mockImplementationOnce((req, res) => {
         return res.status(200).send(updatedEvent);
       });
 
@@ -203,7 +205,7 @@ describe('Unit tests for RecurringEvents router', () => {
       const deleteEvent = mockEvents[0];
       const { id } = deleteEvent;
 
-      RecurringEventController.destroy.mockImplementationOnce((req, res) => {
+      mockOf(RecurringEventController.destroy).mockImplementationOnce((req, res) => {
         return res.status(200).send(deleteEvent);
       });
 

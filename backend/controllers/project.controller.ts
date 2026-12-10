@@ -1,9 +1,22 @@
-import { Project, User } from '../models/index.ts';
+import type { Request, Response } from 'express';
 import { ObjectId } from 'mongodb';
+import { Project, User } from '../models/index.ts';
 
-const ProjectController = {};
+type Handler = (req: Request, res: Response) => Promise<unknown>;
 
-ProjectController.project_list = async function (req, res) {
+const ProjectController = {} as {
+  project_list: Handler;
+  pm_filtered_projects: Handler;
+  create: Handler;
+  project_by_id: Handler;
+  update: Handler;
+  destroy: Handler;
+  updateManagedByUsers: Handler;
+  bulkUpdateManagedByUsers: Handler;
+  updateOnboardOffboardVisibility: Handler;
+};
+
+ProjectController.project_list = async (req: Request, res: Response) => {
   const { query } = req;
 
   try {
@@ -14,7 +27,7 @@ ProjectController.project_list = async function (req, res) {
   }
 };
 
-ProjectController.pm_filtered_projects = async function (req, res) {
+ProjectController.pm_filtered_projects = async (req: Request, res: Response) => {
   try {
     const projectList = await Project.find({});
     const projects = projectList.filter((proj) => req.body.includes(proj._id.toString()));
@@ -24,7 +37,7 @@ ProjectController.pm_filtered_projects = async function (req, res) {
   }
 };
 
-ProjectController.create = async function (req, res) {
+ProjectController.create = async (req: Request, res: Response) => {
   const { body } = req;
 
   try {
@@ -35,7 +48,7 @@ ProjectController.create = async function (req, res) {
   }
 };
 
-ProjectController.project_by_id = async function (req, res) {
+ProjectController.project_by_id = async (req: Request, res: Response) => {
   const { ProjectId } = req.params;
 
   try {
@@ -46,7 +59,7 @@ ProjectController.project_by_id = async function (req, res) {
   }
 };
 
-ProjectController.update = async function (req, res) {
+ProjectController.update = async (req: Request, res: Response) => {
   const { ProjectId } = req.params;
   try {
     const project = await Project.findOneAndUpdate({ _id: ProjectId }, req.body, { new: true });
@@ -56,7 +69,7 @@ ProjectController.update = async function (req, res) {
   }
 };
 
-ProjectController.destroy = async function (req, res) {
+ProjectController.destroy = async (req: Request, res: Response) => {
   const { ProjectId } = req.params;
 
   try {
@@ -67,16 +80,18 @@ ProjectController.destroy = async function (req, res) {
   }
 };
 
-ProjectController.updateManagedByUsers = async function (req, res) {
+ProjectController.updateManagedByUsers = async (req: Request, res: Response) => {
   const { ProjectId } = req.params;
   const { action, userId } = req.body; // action - 'add' or 'remove'
 
   try {
     // Update project's managedByUsers and the user's managedProjects
     const project = await Project.findById(ProjectId);
+    if (!project) throw new TypeError(`Project ${ProjectId} not found`);
     let managedByUsers = project.managedByUsers || [];
 
     const user = await User.findById(userId);
+    if (!user) throw new TypeError(`User ${userId} not found`);
     let managedProjects = user.managedProjects || [];
 
     if (action === 'add') {
@@ -103,11 +118,11 @@ ProjectController.updateManagedByUsers = async function (req, res) {
   }
 };
 
-ProjectController.bulkUpdateManagedByUsers = async function (req, res) {
+ProjectController.bulkUpdateManagedByUsers = async (req: Request, res: Response) => {
   const { bulkOps } = req.body;
 
   // Convert string IDs to ObjectId in bulkOps
-  bulkOps.forEach((op) => {
+  bulkOps.forEach((op: any) => {
     if (op?.updateOne?.filter._id) {
       op.updateOne.filter._id = new ObjectId(op.updateOne.filter._id);
     }
@@ -126,12 +141,12 @@ ProjectController.bulkUpdateManagedByUsers = async function (req, res) {
     const result = await Project.bulkWrite(bulkOps);
     res.status(200).json(result);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: (err as Error).message });
   }
 };
 
 // Update onboard/offboard visibility for a project
-ProjectController.updateOnboardOffboardVisibility = async function (req, res) {
+ProjectController.updateOnboardOffboardVisibility = async (req: Request, res: Response) => {
   const { ProjectId } = req.params;
   const { onboardOffboardVisible } = req.body;
 
@@ -139,7 +154,7 @@ ProjectController.updateOnboardOffboardVisibility = async function (req, res) {
     const project = await Project.findByIdAndUpdate(
       ProjectId,
       { onboardOffboardVisible },
-      { new: true }
+      { new: true },
     );
 
     if (!project) {
@@ -148,7 +163,9 @@ ProjectController.updateOnboardOffboardVisibility = async function (req, res) {
 
     return res.status(200).send(project);
   } catch (err) {
-    return res.status(400).send({ message: 'Error updating visibility', error: err.message });
+    return res
+      .status(400)
+      .send({ message: 'Error updating visibility', error: (err as Error).message });
   }
 };
 

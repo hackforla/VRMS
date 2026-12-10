@@ -1,7 +1,7 @@
 import express from 'express';
 const router = express.Router();
 
-import { ProjectController } from '../controllers/index.js';
+import { ProjectController } from '../controllers/index.ts';
 // import { Auth } from '../middleware/index.js';
 // import { ROLES } from '../../shared/roles.ts';
 
