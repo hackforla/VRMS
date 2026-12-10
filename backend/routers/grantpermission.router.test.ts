@@ -65,7 +65,10 @@ describe('Unit tests for grantpermission router', () => {
     process.env.GOOGLE_EXPIRY_DATE = '1234567890';
 
     const mockOAuth2Client = { setCredentials: vi.fn() };
-    google.auth.OAuth2.mockImplementation(() => mockOAuth2Client);
+    // biome-ignore lint/complexity/useArrowFunction: the router calls OAuth2 with new, so the mock must be constructible
+    google.auth.OAuth2.mockImplementation(function () {
+      return mockOAuth2Client;
+    });
   });
 
   afterEach(() => {
@@ -518,7 +521,10 @@ describe('Unit tests for grantpermission router', () => {
       });
 
       const mockOAuth2Client = { setCredentials: vi.fn() };
-      google.auth.OAuth2.mockImplementation(() => mockOAuth2Client);
+      // biome-ignore lint/complexity/useArrowFunction: the router calls OAuth2 with new, so the mock must be constructible
+      google.auth.OAuth2.mockImplementation(function () {
+        return mockOAuth2Client;
+      });
 
       google.drive.mockReturnValue({
         permissions: {
@@ -552,7 +558,10 @@ describe('Unit tests for grantpermission router', () => {
           .fn()
           .mockReturnValue('https://accounts.google.com/o/oauth2/auth?test=url'),
       };
-      google.auth.OAuth2.mockImplementation(() => mockOAuth2Client);
+      // biome-ignore lint/complexity/useArrowFunction: the router calls OAuth2 with new, so the mock must be constructible
+      google.auth.OAuth2.mockImplementation(function () {
+        return mockOAuth2Client;
+      });
 
       const response = await request
         .post('/api/grantpermission/')
@@ -567,7 +576,10 @@ describe('Unit tests for grantpermission router', () => {
       });
 
       const mockOAuth2Client = { setCredentials: vi.fn() };
-      google.auth.OAuth2.mockImplementation(() => mockOAuth2Client);
+      // biome-ignore lint/complexity/useArrowFunction: the router calls OAuth2 with new, so the mock must be constructible
+      google.auth.OAuth2.mockImplementation(function () {
+        return mockOAuth2Client;
+      });
 
       google.drive.mockReturnValue({
         permissions: {
@@ -597,7 +609,10 @@ describe('Unit tests for grantpermission router', () => {
           .fn()
           .mockReturnValue('https://accounts.google.com/o/oauth2/auth?test=url'),
       };
-      google.auth.OAuth2.mockImplementation(() => mockOAuth2Client);
+      // biome-ignore lint/complexity/useArrowFunction: the router calls OAuth2 with new, so the mock must be constructible
+      google.auth.OAuth2.mockImplementation(function () {
+        return mockOAuth2Client;
+      });
 
       const response = await request.post('/api/grantpermission/').send({});
 
@@ -612,7 +627,10 @@ describe('Unit tests for grantpermission router', () => {
       });
 
       const mockOAuth2Client = { setCredentials: vi.fn() };
-      google.auth.OAuth2.mockImplementation(() => mockOAuth2Client);
+      // biome-ignore lint/complexity/useArrowFunction: the router calls OAuth2 with new, so the mock must be constructible
+      google.auth.OAuth2.mockImplementation(function () {
+        return mockOAuth2Client;
+      });
 
       google.drive.mockReturnValue({
         permissions: {
@@ -640,7 +658,10 @@ describe('Unit tests for grantpermission router', () => {
       });
 
       const mockOAuth2Client = { setCredentials: vi.fn() };
-      google.auth.OAuth2.mockImplementation(() => mockOAuth2Client);
+      // biome-ignore lint/complexity/useArrowFunction: the router calls OAuth2 with new, so the mock must be constructible
+      google.auth.OAuth2.mockImplementation(function () {
+        return mockOAuth2Client;
+      });
 
       google.drive.mockReturnValue({
         permissions: {
