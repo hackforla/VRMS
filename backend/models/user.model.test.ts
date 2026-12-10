@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import mongoose from 'mongoose';
-import { User } from './user.model.js';
+import { User } from './user.model.ts';
 
 describe('Unit tests for User Model', () => {
   afterEach(() => {
@@ -39,7 +39,7 @@ describe('Unit tests for User Model', () => {
 
       expect(serializedUser).toEqual({
         id: mockUser._id,
-        name: { firstName: mockUser.name.firstName, lastName: mockUser.name.lastName },
+        name: { firstName: mockUser.name?.firstName, lastName: mockUser.name?.lastName },
         email: mockUser.email,
         accessLevel: mockUser.accessLevel,
         createdDate: mockUser.createdDate,
@@ -68,15 +68,15 @@ describe('Unit tests for User Model', () => {
     it('should fail validation check if accessLevel is invalid', async () => {
       const mockuser = new User({ accessLevel: 'projectleader' });
 
-      let error;
+      let error: mongoose.Error.ValidationError | undefined;
       try {
         await mockuser.validate();
       } catch (err) {
-        error = err;
+        error = err as mongoose.Error.ValidationError;
       }
 
       expect(error).toBeDefined();
-      expect(error.errors.accessLevel).toBeDefined();
+      expect(error?.errors.accessLevel).toBeDefined();
     });
 
     it('should enforce that emails are stored in lowercase', async () => {

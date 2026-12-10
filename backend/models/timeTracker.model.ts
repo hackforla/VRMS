@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 
 mongoose.Promise = global.Promise;
 
-const timeTrackerSchema = mongoose.Schema({
+const timeTrackerSchema = new mongoose.Schema({
   user: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "User",
@@ -15,20 +15,25 @@ const timeTrackerSchema = mongoose.Schema({
   notes: { type: String },
   startDate: { type: Date },
   endDate: { type: Date },
-});
-
-timeTrackerSchema.methods.serialize = function () {
+}, {
+  methods: {
+    serialize() {
   return {
     id: this._id,
     user: {
-      userId: this.user.userId,
+      userId: this.user,
     },
-    selectedAnswer: this.selectedAnswer,
     startDate: this.startDate,
     endDate: this.endDate,
   };
-};
+    },
+  },
+});
+
 
 const TimeTracker = mongoose.model("TimeTracker", timeTrackerSchema);
 
+type TimeTrackerDocument = InstanceType<typeof TimeTracker>;
+
 export { TimeTracker };
+export type { TimeTrackerDocument };

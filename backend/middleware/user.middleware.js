@@ -1,4 +1,4 @@
-import { User } from '../models/index.js';
+import { User } from '../models/index.ts';
 
 function checkDuplicateEmail(req, res, next) {
   User.findOne({ email: req.body.email }).then((user) => {

@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 
 mongoose.Promise = global.Promise;
 
-const userSchema = mongoose.Schema({
+const userSchema = new mongoose.Schema({
   name: {
     firstName: { type: String },
     lastName: { type: String },
@@ -41,14 +41,14 @@ const userSchema = mongoose.Schema({
   //currentProject: { type: String }              // no longer need this as we can get it from Project Team Member table
   // password: { type: String, required: true }
   isActive: { type: Boolean, default: true },
-});
-
-userSchema.methods.serialize = function () {
+}, {
+  methods: {
+    serialize() {
   return {
     id: this._id,
     name: {
-      firstName: this.name.firstName,
-      lastName: this.name.lastName,
+      firstName: this.name?.firstName,
+      lastName: this.name?.lastName,
     },
     email: this.email,
     accessLevel: this.accessLevel,
@@ -72,8 +72,14 @@ userSchema.methods.serialize = function () {
     managedProjects: this.managedProjects,
     isActive: this.isActive,
   };
-};
+    },
+  },
+});
+
 
 const User = mongoose.model('User', userSchema);
 
+type UserDocument = InstanceType<typeof User>;
+
 export { User };
+export type { UserDocument };

@@ -1,6 +1,7 @@
+import type { NextFunction, Request, Response } from 'express';
 import { body, validationResult } from 'express-validator';
 
-async function validateCreateUserAPICall(req, res, next) {
+async function validateCreateUserAPICall(req: Request, res: Response, next: NextFunction) {
   await body('name.firstName').not().isEmpty().trim().escape().run(req);
   await body('name.lastName').not().isEmpty().trim().escape().run(req);
   await body('email', 'Invalid email')
@@ -18,7 +19,7 @@ async function validateCreateUserAPICall(req, res, next) {
   return next();
 }
 
-async function validateSigninUserAPICall(req, res, next) {
+async function validateSigninUserAPICall(req: Request, res: Response, next: NextFunction) {
   await body('email', 'Invalid email')
     .exists()
     .isEmail()
