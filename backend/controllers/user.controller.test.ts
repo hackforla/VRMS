@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { beforeEach, describe, expect, it, test, vi } from 'vitest';
 import { CONFIG_AUTH } from '../config/index.ts';
+import { RefreshToken, User } from '../models/index.ts';
 import EmailController from './email.controller.ts';
 import UserController from './user.controller.ts';
 
@@ -64,5 +65,35 @@ describe('createUser', () => {
     expect(userName).toBe('Ada');
     expect(jwt.verify(authToken, CONFIG_AUTH.JWT_SECRET)).toMatchObject({ id: 'user-1' });
     expect(origin).toBe('http://localhost:3000');
+  });
+});
+
+describe('verifySignIn', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  // The client schedules its token refresh from expiresAt (client/src/context/authContext.jsx);
+  // the response used to carry NaN, which JSON turns into null.
+  it('responds with the new access token expiry in milliseconds', async () => {
+    const user = { _id: 'user-1', email: 'ada@example.com', accessLevel: 'user' };
+    vi.mocked(User.findById).mockResolvedValue(user as never);
+    const signed = jwt.sign({ id: 'user-1', auth_origin: 'web' }, CONFIG_AUTH.JWT_SECRET);
+    const req = {
+      headers: { authorization: `Bearer ${signed}`, 'user-agent': 'vitest' },
+      socket: {},
+      connection: {},
+    } as unknown as Request;
+    const res = mockResponse();
+    const before = Date.now();
+
+    await UserController.verifySignIn(req, res as unknown as Response);
+
+    expect(RefreshToken.create).toHaveBeenCalled();
+    const cookieToken = res.cookie.mock.calls.find(([name]) => name === 'token')?.[1];
+    const exp = (jwt.decode(cookieToken) as { exp: number }).exp;
+    const sent = res.send.mock.calls[0][0] as { expiresAt: number };
+    expect(sent.expiresAt).toBe(exp * 1000);
+    expect(sent.expiresAt).toBeGreaterThan(before);
   });
 });

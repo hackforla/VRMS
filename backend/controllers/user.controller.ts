@@ -309,8 +309,7 @@ const UserController = {
 
       return res.send({
         user: user,
-        // accessToken is a string, so .exp is undefined and this sends NaN; the next commit fixes it.
-        expiresAt: (accessToken as unknown as { exp: number }).exp * 1000,
+        expiresAt: ((jwt.decode(accessToken) as AccessTokenPayload).exp as number) * 1000, // JWT exp is in seconds
       });
     } catch (err) {
       console.error(err);
