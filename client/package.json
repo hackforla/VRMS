@@ -59,6 +59,7 @@
     "@types/node": "24",
     "@types/react": "18",
     "@types/react-dom": "18",
+    "@types/react-router-dom": "5",
     "autoprefixer": "^10.4.21",
     "jsdom": "^24.1.0",
     "sass": "^1.49.7",
